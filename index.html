@@ -83,7 +83,7 @@
 <h2>Live preview</h2><div class="previewbox"><div class="previewhead"><strong>Preview</strong><span>Sample data until API is connected</span></div><iframe id="preview" title="XatFrame preview" sandbox="allow-scripts"></iframe></div>
 <div class="status" id="previewStatus">Change any setting to update the preview.</div>
 <div class="notice"><strong>Compatibility note:</strong> Your API or status endpoint must allow browser requests (CORS). Some Icecast and SHOUTcast servers need a public JSON endpoint or a CORS proxy. Never put private admin passwords or secret API keys in a public frame.</div>
-<div class="output"><h2>Website HTML</h2><textarea id="output" spellcheck="false" placeholder="Click Generate HTML to create the code for your website..."></textarea><div class="actions"><button class="btn" id="generate">Generate HTML</button><button class="btn secondary" id="copy">Copy HTML</button><button class="btn secondary" id="download">Download HTML</button></div><div class="section" style="margin-top:18px"><h3>XAT CHAT — HOSTED FRAME LINK</h3><p class="hint">Create a public link for xat chat. The link contains your public radio settings; never enter passwords or private API keys.</p><div class="actions"><button class="btn" id="hosted" disabled>Create xatframe link</button><button class="btn secondary" id="copyLink" disabled>Copy xatframe link</button></div><textarea id="linkOutput" readonly spellcheck="false" placeholder="Your hosted xatframe link will appear here..."></textarea><div class="status" id="actionStatus">Generate HTML for your website or create a hosted link for xat chat.</div></div></div>
+<div class="output"><h2>Website HTML</h2><textarea id="output" spellcheck="false" placeholder="Click Generate HTML to create the code for your website..."></textarea><div class="actions"><button class="btn" id="generate">Generate HTML</button><button class="btn secondary" id="copy">Copy HTML</button><button class="btn secondary" id="download">Download HTML</button></div><div class="section" style="margin-top:18px"><h3>XAT CHAT — HOSTED FRAME LINK</h3><p class="hint">Create a compact public link for xat chat. Settings are compressed into the URL; never enter passwords or private API keys. This GitHub-only method does not require a database.</p><div class="actions"><button class="btn" id="hosted" disabled>Create compact xatframe link</button><button class="btn secondary" id="copyLink" disabled>Copy xatframe link</button></div><textarea id="linkOutput" readonly spellcheck="false" placeholder="Your hosted xatframe link will appear here..."></textarea><div class="status" id="actionStatus">Generate HTML for your website or create a hosted link for xat chat.</div></div></div>
 </aside>
 </div>
 <div class="footer">A free tool for radio communities · <b>Powered by Radio Bau</b></div>
@@ -188,15 +188,19 @@ $("previewStatus").textContent="Preview updates automatically. Connect a public 
 }
 function setLabels(lang){const p=presets[lang];$("currentLabel").value=p.current;$("nextLabel").value=p.next;$("historyLabel").value=p.history;$("djLabel").value=p.dj;$("listenersLabel").value=p.listeners;$("liveLabel").value=p.live;$("autodjLabel").value=p.autodj;update()}
 function download(){const code=$("output").value;if(!code){$("actionStatus").textContent="Generate the HTML first.";return}const blob=new Blob([code],{type:"text/html;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(val("radioName").trim().replace(/[^a-z0-9-_]+/gi,"-")||"radio")+"-xatframe.html";a.click();URL.revokeObjectURL(a.href);$("actionStatus").textContent="HTML file download started."}
-function hostedLink(){
+async function toBase64Url(bytes){let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
+async function fromBase64Url(value){value=value.replace(/-/g,"+").replace(/_/g,"/");while(value.length%4)value+="=";const binary=atob(value);return Uint8Array.from(binary,ch=>ch.charCodeAt(0))}
+async function compressConfig(text){if(!("CompressionStream" in window))return null;const stream=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));return new Uint8Array(await new Response(stream).arrayBuffer())}
+async function decompressConfig(bytes){if(!("DecompressionStream" in window))throw new Error("This browser does not support compressed links. Open the link in a recent Chrome, Edge, or Firefox.");const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));return await new Response(stream).text()}
+async function hostedLink(){
 const c=config();
 if(!location.protocol.startsWith("http")||location.hostname==="localhost"){$("actionStatus").textContent="Open the published GitHub Pages address before creating a hosted xatframe link.";return}
 const base=location.origin+location.pathname;
-const data=btoa(unescape(encodeURIComponent(JSON.stringify(c))));
-const url=base+"?view=1&config="+encodeURIComponent(data);
-$("linkOutput").value=url;
+const json=JSON.stringify(c);
+try{const compressed=await compressConfig(json);if(compressed&&compressed.length<new TextEncoder().encode(json).length){const token=await toBase64Url(compressed);$("linkOutput").value=base+"?view=1&z="+token;}else{const data=btoa(unescape(encodeURIComponent(json)));$("linkOutput").value=base+"?view=1&config="+encodeURIComponent(data);}}
+catch(e){const data=btoa(unescape(encodeURIComponent(json)));$("linkOutput").value=base+"?view=1&config="+encodeURIComponent(data);}
 $("copyLink").disabled=false;
-$("actionStatus").textContent="Hosted xatframe link created. Copy it and test it in your xat chat.";
+$("actionStatus").textContent="Compact xatframe link created. Link length: "+$("linkOutput").value.length+" characters. Copy it and test it in your xat chat.";
 }
 async function copyLink(){const link=$("linkOutput").value;if(!link)return;try{await navigator.clipboard.writeText(link);$("actionStatus").textContent="XatFrame link copied."}catch(e){$("linkOutput").select();$("actionStatus").textContent="Select the link and copy it manually."}}
 
@@ -206,8 +210,8 @@ $("download").addEventListener("click",download);$("hosted").addEventListener("c
 $("language").addEventListener("change",e=>setLabels(e.target.value));
 document.querySelectorAll("#builder input,#builder select,#builder textarea").forEach(el=>el.addEventListener("input",update));
 const params=new URLSearchParams(location.search);
-if(params.get("view")==="1"&&params.get("config")){
-try{const c=JSON.parse(decodeURIComponent(escape(atob(params.get("config")))));document.body.innerHTML="";const holder=document.createElement("div");holder.innerHTML=generated(c);document.write(generated(c));document.close();}catch(e){$("actionStatus").textContent="Invalid hosted frame configuration."}
+if(params.get("view")==="1"&&(params.get("z")||params.get("config"))){
+try{let json;if(params.get("z")){json=await decompressConfig(await fromBase64Url(params.get("z")));}else{json=decodeURIComponent(escape(atob(params.get("config"))));}const c=JSON.parse(json);document.open();document.write(generated(c));document.close();}catch(e){document.body.innerHTML="<main style=\"font:16px Arial;padding:24px;color:#fff;background:#111\"><h2>Unable to open this xatframe</h2><p>Invalid or unsupported configuration link. Please create a new link using the latest generator.</p></main>"}
 }else{update();$("hosted").disabled=false;}
 })();
 </script>
