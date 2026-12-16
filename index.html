@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10131d">
 <title>Radio Bau XatFrame Generator</title>
+<script>
+/* Hide the generator before the first paint when this URL is an xat player link. */
+(function(){
+  try {
+    var q = new URLSearchParams(window.location.search);
+    if (q.get("view") === "1" && (q.has("z") || q.has("config"))) {
+      document.documentElement.classList.add("xat-frame-loading");
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
+html.xat-frame-loading body{visibility:hidden!important}
 :root{--bg:#0b0e16;--panel:#141a27;--panel2:#1a2232;--line:#2b3548;--text:#f4f6fb;--muted:#a6b0c2;--gold:#e4b85c;--gold2:#f4d58c;--good:#71d6a0;--danger:#ff8e8e}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#20263a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 .wrap{max-width:1220px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#f3d28a,#b77d24);display:grid;place-items:center;color:#151515;font-weight:900;font-size:19px;box-shadow:0 8px 25px #d5a34433}.brand h1{font-size:clamp(21px,3vw,30px);margin:0;letter-spacing:-.7px}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}.tag{border:1px solid #6b5730;color:var(--gold2);border-radius:999px;padding:6px 11px;font-size:12px;white-space:nowrap}
@@ -211,7 +223,7 @@ $("language").addEventListener("change",e=>setLabels(e.target.value));
 document.querySelectorAll("#builder input,#builder select,#builder textarea").forEach(el=>el.addEventListener("input",update));
 const params=new URLSearchParams(location.search);
 if(params.get("view")==="1"&&(params.get("z")||params.get("config"))){
-try{let json;if(params.get("z")){json=await decompressConfig(await fromBase64Url(params.get("z")));}else{json=decodeURIComponent(escape(atob(params.get("config"))));}const c=JSON.parse(json);document.open();document.write(generated(c));document.close();}catch(e){document.body.innerHTML="<main style=\"font:16px Arial;padding:24px;color:#fff;background:#111\"><h2>Unable to open this xatframe</h2><p>Invalid or unsupported configuration link. Please create a new link using the latest generator.</p></main>"}
+try{let json;if(params.get("z")){json=await decompressConfig(await fromBase64Url(params.get("z")));}else{json=decodeURIComponent(escape(atob(params.get("config"))));}const c=JSON.parse(json);document.open();document.write(generated(c));document.close();}catch(e){document.documentElement.classList.remove("xat-frame-loading");document.body.innerHTML="<main style=\"font:16px Arial;padding:24px;color:#fff;background:#111\"><h2>Unable to open this xatframe</h2><p>Invalid or unsupported configuration link. Please create a new link using the latest generator.</p></main>"}
 }else{update();$("hosted").disabled=false;}
 })();
 </script>
