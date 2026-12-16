@@ -10,7 +10,24 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#20263a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 .wrap{max-width:1220px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#f3d28a,#b77d24);display:grid;place-items:center;color:#151515;font-weight:900;font-size:19px;box-shadow:0 8px 25px #d5a34433}.brand h1{font-size:clamp(21px,3vw,30px);margin:0;letter-spacing:-.7px}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}.tag{border:1px solid #6b5730;color:var(--gold2);border-radius:999px;padding:6px 11px;font-size:12px;white-space:nowrap}
 .intro{margin:0 0 22px;color:var(--muted);max-width:760px}.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr);gap:20px;align-items:start}.panel{background:linear-gradient(180deg,#171e2c,#121824);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0003}.panel h2{font-size:17px;margin:0 0 15px}.section{padding:18px 0;border-top:1px solid #273143}.section:first-of-type{border-top:0;padding-top:0}.section h3{font-size:14px;margin:0 0 12px;color:var(--gold2);letter-spacing:.2px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{font-size:12px;color:#c5ccda;font-weight:650}input,select,textarea{width:100%;border:1px solid #354157;background:#0d1320;color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e4b85c1c}input[type=color]{height:43px;padding:4px}input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold)}.check{display:flex;align-items:center;gap:9px;color:#d7dce6;font-size:13px}.hint{font-size:11px;color:#8793a8}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:750;font-size:13px;cursor:pointer;background:linear-gradient(135deg,#f0ce83,#c48d35);color:#17130b}.btn.secondary{background:#252f42;color:#edf1f8;border:1px solid #3a465d}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.previewbox{background:#090d15;border:1px solid #303a4d;border-radius:14px;padding:14px}.previewhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.previewhead span{font-size:12px;color:var(--muted)}iframe{width:100%;border:0;display:block;background:transparent;min-height:180px;border-radius:8px}.status{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}.output{margin-top:18px}.output textarea{min-height:180px;resize:vertical;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.notice{border:1px solid #65512d;background:#2a2316;color:#ead8ae;border-radius:11px;padding:11px 12px;font-size:12px;margin-top:12px}.notice strong{color:#ffe2a1}.platform-note{background:#0e1522;border:1px solid #303b50;padding:10px 12px;border-radius:10px;color:#aeb9ca;font-size:12px;margin-top:10px}.footer{text-align:center;color:#748096;font-size:12px;margin-top:24px}.footer b{color:var(--gold2);letter-spacing:.3px}
-@media(max-width:850px){.layout{grid-template-columns:1fr}.top{align-items:flex-start}.panel{padding:16px}}@media(max-width:480px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.tag{display:none}}
+/* Keep the live preview alongside the form while the page scrolls */
+@media(min-width:851px){
+  .layout>aside{
+    position:sticky;
+    top:16px;
+    align-self:start;
+    max-height:calc(100vh - 32px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+}
+@media(max-width:850px){
+  .layout{grid-template-columns:1fr}
+  .top{align-items:flex-start}
+  .panel{padding:16px}
+  .layout>aside{position:static;max-height:none;overflow:visible}
+}@media(max-width:480px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.tag{display:none}}
 </style>
 </head>
 <body>
