@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131d">
+<title>Radio Bau XatFrame Generator</title>
+<style>
+:root{--bg:#0b0e16;--panel:#141a27;--panel2:#1a2232;--line:#2b3548;--text:#f4f6fb;--muted:#a6b0c2;--gold:#e4b85c;--gold2:#f4d58c;--good:#71d6a0;--danger:#ff8e8e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#20263a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1220px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#f3d28a,#b77d24);display:grid;place-items:center;color:#151515;font-weight:900;font-size:19px;box-shadow:0 8px 25px #d5a34433}.brand h1{font-size:clamp(21px,3vw,30px);margin:0;letter-spacing:-.7px}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}.tag{border:1px solid #6b5730;color:var(--gold2);border-radius:999px;padding:6px 11px;font-size:12px;white-space:nowrap}
+.intro{margin:0 0 22px;color:var(--muted);max-width:760px}.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr);gap:20px;align-items:start}.panel{background:linear-gradient(180deg,#171e2c,#121824);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0003}.panel h2{font-size:17px;margin:0 0 15px}.section{padding:18px 0;border-top:1px solid #273143}.section:first-of-type{border-top:0;padding-top:0}.section h3{font-size:14px;margin:0 0 12px;color:var(--gold2);letter-spacing:.2px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{font-size:12px;color:#c5ccda;font-weight:650}input,select,textarea{width:100%;border:1px solid #354157;background:#0d1320;color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e4b85c1c}input[type=color]{height:43px;padding:4px}input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold)}.check{display:flex;align-items:center;gap:9px;color:#d7dce6;font-size:13px}.hint{font-size:11px;color:#8793a8}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:750;font-size:13px;cursor:pointer;background:linear-gradient(135deg,#f0ce83,#c48d35);color:#17130b}.btn.secondary{background:#252f42;color:#edf1f8;border:1px solid #3a465d}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.previewbox{background:#090d15;border:1px solid #303a4d;border-radius:14px;padding:14px}.previewhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.previewhead span{font-size:12px;color:var(--muted)}iframe{width:100%;border:0;display:block;background:transparent;min-height:180px;border-radius:8px}.status{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}.output{margin-top:18px}.output textarea{min-height:180px;resize:vertical;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.notice{border:1px solid #65512d;background:#2a2316;color:#ead8ae;border-radius:11px;padding:11px 12px;font-size:12px;margin-top:12px}.notice strong{color:#ffe2a1}.platform-note{background:#0e1522;border:1px solid #303b50;padding:10px 12px;border-radius:10px;color:#aeb9ca;font-size:12px;margin-top:10px}.footer{text-align:center;color:#748096;font-size:12px;margin-top:24px}.footer b{color:var(--gold2);letter-spacing:.3px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.top{align-items:flex-start}.panel{padding:16px}}@media(max-width:480px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.tag{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+<header class="top"><div class="brand"><div class="mark">RB</div><div><h1>Radio Bau XatFrame Generator</h1><p>Create a custom radio player for your xat chat</p></div></div><div class="tag">FREE · MULTI-PLATFORM</div></header>
+<p class="intro">Connect your radio server, customize the look and choose which information to display. Preview your frame, then copy or download the generated HTML.</p>
+<div class="layout" id="builder">
+<section class="panel">
+<h2>1. Radio configuration</h2>
+<div class="section">
+<h3>Radio details</h3><div class="grid">
+<div class="field"><label for="radioName">Radio name</label><input id="radioName" value="My Radio" maxlength="60"></div>
+<div class="field"><label for="tagline">Tagline (optional)</label><input id="tagline" placeholder="Your music, your moment" maxlength="90"></div>
+<div class="field full"><label for="platform">Choose your radio platform</label><select id="platform"><option value="azuracast">AzuraCast</option><option value="icecast">Icecast</option><option value="shoutcast">SHOUTcast</option><option value="custom">Custom JSON API</option></select><div class="hint">Choose the server or API format used by your station.</div></div>
+<div class="field full"><label for="apiUrl" id="apiLabel">AzuraCast Now Playing API URL</label><input id="apiUrl" placeholder="https://radio.example.com/api/nowplaying/station"></div>
+<div class="field full"><label for="streamUrl">Stream URL</label><input id="streamUrl" placeholder="https://radio.example.com/listen/station/radio.mp3"></div>
+<div class="field" id="mountWrap"><label for="mount">Mount point (Icecast)</label><input id="mount" placeholder="/stream"></div>
+<div class="field" id="sidWrap"><label for="sid">Stream ID (SHOUTcast)</label><input id="sid" value="1" placeholder="1"></div>
+<div class="field full hidden" id="customWrap"><label for="mapping">Custom JSON field mapping</label><textarea id="mapping" rows="4" placeholder='{"title":"now_playing.song.title","artist":"now_playing.song.artist","listeners":"listeners.current","dj":"live.streamer_name","next":"playing_next.song.title"}'></textarea><div class="hint">Use dot paths to map fields in your API JSON response. Example: now_playing.song.title</div></div>
+</div>
+<div class="platform-note" id="platformNote">AzuraCast: use the public Now Playing API URL for your station. Example: https://your-server/api/nowplaying/your-station</div>
+</div>
+<div class="section"><h3>2. Appearance</h3><div class="grid">
+<div class="field"><label for="width">Frame width</label><select id="width"><option value="320">320 px</option><option value="350" selected>350 px</option><option value="400">400 px</option><option value="450">450 px</option><option value="custom">Custom width</option></select></div>
+<div class="field hidden" id="customWidthWrap"><label for="customWidth">Custom width (px)</label><input id="customWidth" type="number" min="220" max="900" value="350"></div>
+<div class="field"><label for="bgColor">Background color</label><input id="bgColor" type="color" value="#111827"></div>
+<div class="field"><label for="accent">Accent color</label><input id="accent" type="color" value="#e4b85c"></div>
+<div class="field"><label for="textColor">Text color</label><input id="textColor" type="color" value="#f4f6fb"></div>
+<div class="field"><label for="mutedColor">Secondary text</label><input id="mutedColor" type="color" value="#a6b0c2"></div>
+<div class="field full"><label class="check"><input id="transparent" type="checkbox" checked> Transparent background</label></div>
+</div></div>
+<div class="section"><h3>3. Display options</h3><div class="grid">
+<label class="check"><input id="showDj" type="checkbox" checked> Show DJ / AutoDJ</label>
+<label class="check"><input id="showListeners" type="checkbox" checked> Show listeners</label>
+<label class="check"><input id="showNext" type="checkbox" checked> Show next track</label>
+<label class="check"><input id="showHistory" type="checkbox" checked> Show recent tracks</label>
+<label class="check"><input id="showFooter" type="checkbox" checked> Show Powered by Radio Bau</label>
+<div class="field"><label for="historyCount">History entries</label><select id="historyCount"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></div>
+<div class="field"><label for="refresh">Refresh interval</label><select id="refresh"><option value="10">10 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></div>
+</div></div>
+<div class="section"><h3>4. Language and labels</h3><div class="grid">
+<div class="field"><label for="language">Preset language</label><select id="language"><option value="en">English</option><option value="pt">Português</option><option value="ro">Română</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option></select></div>
+<div class="field"><label for="currentLabel">Now playing label</label><input id="currentLabel" value="NOW PLAYING"></div>
+<div class="field"><label for="nextLabel">Next track label</label><input id="nextLabel" value="UP NEXT"></div>
+<div class="field"><label for="historyLabel">History label</label><input id="historyLabel" value="RECENT TRACKS"></div>
+<div class="field"><label for="djLabel">DJ label</label><input id="djLabel" value="DJ"></div>
+<div class="field"><label for="listenersLabel">Listeners label</label><input id="listenersLabel" value="listeners"></div>
+<div class="field"><label for="liveLabel">Live label</label><input id="liveLabel" value="LIVE"></div>
+<div class="field"><label for="autodjLabel">AutoDJ label</label><input id="autodjLabel" value="AutoDJ"></div>
+</div></div>
+</section>
+<aside class="panel">
+<h2>Live preview</h2><div class="previewbox"><div class="previewhead"><strong>Preview</strong><span>Sample data until API is connected</span></div><iframe id="preview" title="XatFrame preview" sandbox="allow-scripts"></iframe></div>
+<div class="status" id="previewStatus">Change any setting to update the preview.</div>
+<div class="notice"><strong>Compatibility note:</strong> Your API or status endpoint must allow browser requests (CORS). Some Icecast and SHOUTcast servers need a public JSON endpoint or a CORS proxy. Never put private admin passwords or secret API keys in a public frame.</div>
+<div class="output"><h2>Generated HTML</h2><textarea id="output" spellcheck="false" placeholder="Your xatframe HTML will appear here..."></textarea><div class="actions"><button class="btn" id="generate">Generate HTML</button><button class="btn secondary" id="copy">Copy code</button><button class="btn secondary" id="download">Download HTML</button></div><div class="actions"><button class="btn secondary" id="hosted" disabled title="Available after publishing this generator on GitHub Pages">Create hosted xatframe link</button></div><div class="status" id="actionStatus">Generate your HTML when you are ready.</div></div>
+</aside>
+</div>
+<div class="footer">A free tool for radio communities · <b>Powered by Radio Bau</b></div>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const presets={
+en:{current:"NOW PLAYING",next:"UP NEXT",history:"RECENT TRACKS",dj:"DJ",listeners:"listeners",live:"LIVE",autodj:"AutoDJ"},
+pt:{current:"A TOCAR AGORA",next:"A SEGUIR",history:"ÚLTIMAS MÚSICAS",dj:"DJ",listeners:"ouvintes",live:"EM DIRETO",autodj:"AutoDJ"},
+ro:{current:"ACUM SE REDĂ",next:"URMEAZĂ",history:"MELODII RECENTE",dj:"DJ",listeners:"ascultători",live:"LIVE",autodj:"AutoDJ"},
+es:{current:"SONANDO AHORA",next:"A CONTINUACIÓN",history:"TEMAS RECIENTES",dj:"DJ",listeners:"oyentes",live:"EN DIRECTO",autodj:"AutoDJ"},
+fr:{current:"EN COURS",next:"À SUIVRE",history:"TITRES RÉCENTS",dj:"DJ",listeners:"auditeurs",live:"EN DIRECT",autodj:"AutoDJ"},
+de:{current:"JETZT LÄUFT",next:"ALS NÄCHSTES",history:"LETZTE TITEL",dj:"DJ",listeners:"Hörer",live:"LIVE",autodj:"AutoDJ"}
+};
+const platformHelp={
+azuracast:["AzuraCast Now Playing API URL","AzuraCast: use the public Now Playing API URL for your station. Example: https://your-server/api/nowplaying/your-station"],
+icecast:["Icecast status JSON URL","Icecast: the common status endpoint is /status-json.xsl. Set the Stream URL to the mount point. Metadata availability depends on server configuration."],
+shoutcast:["SHOUTcast stats / JSON URL","SHOUTcast: provide the public statistics endpoint for your server. Endpoint format differs between DNAS versions; use the JSON stats URL provided by your host."],
+custom:["Custom JSON API URL","Custom API: provide a public JSON endpoint and map its response fields below. The endpoint must be accessible from the visitor's browser."]
+};
+function val(id){return $(id).value}
+function config(){
+const p=val("platform");
+return {name:val("radioName")||"My Radio",tagline:val("tagline"),platform:p,api:val("apiUrl").trim(),stream:val("streamUrl").trim(),mount:val("mount").trim(),sid:val("sid").trim()||"1",mapping:val("mapping").trim(),width:val("width")==="custom"?Math.max(220,Math.min(900,Number(val("customWidth"))||350)):Number(val("width")),bg:val("bgColor"),accent:val("accent"),text:val("textColor"),muted:val("mutedColor"),transparent:$("transparent").checked,showDj:$("showDj").checked,showListeners:$("showListeners").checked,showNext:$("showNext").checked,showHistory:$("showHistory").checked,showFooter:$("showFooter").checked,historyCount:Number(val("historyCount")),refresh:Number(val("refresh")),labels:{current:val("currentLabel"),next:val("nextLabel"),history:val("historyLabel"),dj:val("djLabel"),listeners:val("listenersLabel"),live:val("liveLabel"),autodj:val("autodjLabel")}};
+}
+function updatePlatform(){
+const p=val("platform"),h=platformHelp[p];$("apiLabel").textContent=h[0];$("platformNote").textContent=h[1];
+$("mountWrap").classList.toggle("hidden",p!=="icecast");$("sidWrap").classList.toggle("hidden",p!=="shoutcast");$("customWrap").classList.toggle("hidden",p!=="custom");
+if(p==="azuracast")$("apiUrl").placeholder="https://radio.example.com/api/nowplaying/station";
+if(p==="icecast")$("apiUrl").placeholder="https://radio.example.com/status-json.xsl";
+if(p==="shoutcast")$("apiUrl").placeholder="https://radio.example.com/statistics?json=1";
+if(p==="custom")$("apiUrl").placeholder="https://radio.example.com/public-api.json";
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function generated(c){
+const cfg=JSON.stringify(c).replace(/</g,"\\u003c");
+return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(c.name)} - Radio Player</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:${c.transparent?"transparent":c.bg};color:${c.text};font:14px/1.45 Arial,Helvetica,sans-serif}
+.card{width:100%;max-width:${c.width}px;margin:0 auto;padding:14px;border-radius:13px;background:${c.transparent?"transparent":c.bg};color:${c.text};overflow:hidden}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid ${c.accent}55;padding-bottom:9px;margin-bottom:11px}
+.name{font-size:18px;font-weight:800;letter-spacing:.2px;overflow-wrap:anywhere}.tag{font-size:11px;color:${c.muted};margin-top:2px}.live{font-size:10px;font-weight:800;color:#111;background:${c.accent};padding:4px 7px;border-radius:5px;white-space:nowrap}
+.label{font-size:10px;letter-spacing:1px;color:${c.accent};font-weight:800;margin:10px 0 4px}.song{font-size:16px;font-weight:700;overflow-wrap:anywhere}.artist{font-size:12px;color:${c.muted};overflow-wrap:anywhere}.meta{display:flex;gap:12px;flex-wrap:wrap;color:${c.muted};font-size:11px;margin-top:8px}
+ul{list-style:none;padding:0;margin:5px 0 0}li{font-size:12px;color:${c.muted};padding:4px 0;border-bottom:1px solid ${c.muted}22;overflow-wrap:anywhere}li:last-child{border:0}.foot{border-top:1px solid ${c.muted}33;margin-top:11px;padding-top:8px;text-align:right;font-size:9px;color:${c.muted}}.foot a{color:inherit;text-decoration:none}
+</style></head><body><main class="card" id="rb">
+<div class="head"><div><div class="name" id="name">${escapeHtml(c.name)}</div>${c.tagline?`<div class="tag">${escapeHtml(c.tagline)}</div>`:""}</div><span class="live" id="live">${escapeHtml(c.labels.live)}</span></div>
+<div class="label">${escapeHtml(c.labels.current)}</div><div class="song" id="song">Loading radio information…</div><div class="artist" id="artist"></div>
+<div class="meta">${c.showDj?`<span id="dj"></span>`:""}${c.showListeners?`<span id="listeners"></span>`:""}</div>
+${c.showNext?`<div class="label">${escapeHtml(c.labels.next)}</div><div class="artist" id="next">—</div>`:""}
+${c.showHistory?`<div class="label">${escapeHtml(c.labels.history)}</div><ul id="history"><li>—</li></ul>`:""}
+${c.showFooter?`<div class="foot"><a href="https://baumusic.com" target="_blank" rel="noopener">Powered by Radio Bau</a></div>`:""}
+</main>
+<script>
+const C=${cfg};
+const el=id=>document.getElementById(id);
+function path(o,p){return p.split(".").reduce((v,k)=>v==null?undefined:v[k],o)}
+function first(o,paths){for(const p of paths){const v=path(o,p);if(v!==undefined&&v!==null&&v!=="")return v}return ""}
+function txt(v){return v==null||v===""?"—":String(v)}
+function render(d){
+let song="",artist="",dj="",listeners="",next="",hist=[],live=false;
+if(C.platform==="azuracast"){
+const np=d.now_playing||{},s=np.song||{};song=s.title||"";artist=s.artist||s.artists?.map?.(a=>a.name).join(", ")||"";dj=d.live?.streamer_name||"";listeners=d.listeners?.current??"";next=d.playing_next?.song?.title||"";hist=(d.song_history||[]).map(x=>{const z=x.song||{};return [z.artist,z.title].filter(Boolean).join(" — ")});live=!!d.live?.is_live;
+}else if(C.platform==="icecast"){
+const src=d.icestats?.source;const a=Array.isArray(src)?src[0]:(src||{});song=a.title||a.stream_title||"";artist=a.artist||"";listeners=a.listeners??"";dj=a.server_name||"";live=!!song;
+}else if(C.platform==="shoutcast"){
+song=d.songtitle||d.song_title||d.title||"";listeners=d.currentlisteners??d.listeners??"";dj=d.servergenre||"";live=!!song;
+}else{
+const m=C.mapping||{};song=path(d,m.title||"title")||"";artist=path(d,m.artist||"artist")||"";listeners=path(d,m.listeners||"listeners")??"";dj=path(d,m.dj||"dj")||"";next=path(d,m.next||"next")||"";const h=path(d,m.history||"history");hist=Array.isArray(h)?h.map(x=>typeof x==="string"?x:(x.title||"")):[];live=!!song;
+}
+el("song").textContent=txt(song||"No song information");el("artist").textContent=artist;
+if(el("dj"))el("dj").textContent=dj?(C.labels.dj+": "+dj):(live?C.labels.autodj:"");
+if(el("listeners"))el("listeners").textContent=listeners!==""?(listeners+" "+C.labels.listeners):"";
+if(el("next"))el("next").textContent=txt(next);
+if(el("history")){el("history").innerHTML="";(hist.length?hist.slice(0,C.historyCount):["No history available"]).forEach(x=>{const li=document.createElement("li");li.textContent=txt(x);el("history").appendChild(li)})}
+el("live").textContent=live?C.labels.live:C.labels.autodj;
+}
+async function load(){
+if(!C.api){el("song").textContent="Add your API URL to connect the radio";return}
+let url=C.api;
+try{
+if(C.platform==="icecast"&&C.mount&&!url.includes("mount="))url+=(url.includes("?")?"&":"?")+"mount="+encodeURIComponent(C.mount);
+if(C.platform==="shoutcast"&&C.sid&&!url.includes("sid="))url+=(url.includes("?")?"&":"?")+"sid="+encodeURIComponent(C.sid);
+const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);
+const d=await r.json();render(d);
+}catch(e){el("song").textContent="Unable to load radio data";if(el("artist"))el("artist").textContent="Check the API URL, JSON format and CORS settings."}
+}
+load();setInterval(load,Math.max(10,C.refresh)*1000);
+<\/script></body></html>`;
+}
+function previewDoc(c){
+const sample={now_playing:{song:{title:"Example Song",artist:"Example Artist"}},live:{is_live:true,streamer_name:"Radio DJ"},listeners:{current:24},playing_next:{song:{title:"Next Example Song"}},song_history:[{song:{artist:"Artist One",title:"Previous Track"}},{song:{artist:"Artist Two",title:"Another Track"}},{song:{artist:"Artist Three",title:"Classic Song"}}]};
+const doc=generated({...c,api:"",showFooter:c.showFooter});
+return doc.replace('load();setInterval(load,Math.max(10,C.refresh)*1000);','render('+JSON.stringify(sample)+');');
+}
+function update(){
+updatePlatform();
+$("customWidthWrap").classList.toggle("hidden",val("width")!=="custom");
+const c=config();$("preview").srcdoc=previewDoc(c);
+$("previewStatus").textContent="Preview updates automatically. Connect a public API URL to test live data in the generated frame.";
+}
+function setLabels(lang){const p=presets[lang];$("currentLabel").value=p.current;$("nextLabel").value=p.next;$("historyLabel").value=p.history;$("djLabel").value=p.dj;$("listenersLabel").value=p.listeners;$("liveLabel").value=p.live;$("autodjLabel").value=p.autodj;update()}
+function download(){const code=$("output").value;if(!code){$("actionStatus").textContent="Generate the HTML first.";return}const blob=new Blob([code],{type:"text/html;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(val("radioName").trim().replace(/[^a-z0-9-_]+/gi,"-")||"radio")+"-xatframe.html";a.click();URL.revokeObjectURL(a.href);$("actionStatus").textContent="HTML file download started."}
+function hostedLink(){
+const c=config();if(!location.protocol.startsWith("http")){$("actionStatus").textContent="Publish this generator on GitHub Pages first. Then the hosted xatframe link can be created.";return}
+const base=location.origin+location.pathname;const data=btoa(unescape(encodeURIComponent(JSON.stringify(c))));const url=base+"?view=1&config="+encodeURIComponent(data);
+$("output").value=url;$("actionStatus").textContent="Hosted link created. It will work after this generator is published on GitHub Pages.";
+}
+$("generate").addEventListener("click",()=>{$("output").value=generated(config());$("actionStatus").textContent="HTML generated successfully."});
+$("copy").addEventListener("click",async()=>{if(!$("output").value){$("actionStatus").textContent="Generate HTML first.";return}try{await navigator.clipboard.writeText($("output").value);$("actionStatus").textContent="Copied to clipboard."}catch(e){$("output").select();$("actionStatus").textContent="Select the code and copy it manually."}});
+$("download").addEventListener("click",download);$("hosted").addEventListener("click",hostedLink);
+$("language").addEventListener("change",e=>setLabels(e.target.value));
+document.querySelectorAll("#builder input,#builder select,#builder textarea").forEach(el=>el.addEventListener("input",update));
+const params=new URLSearchParams(location.search);
+if(params.get("view")==="1"&&params.get("config")){
+try{const c=JSON.parse(decodeURIComponent(escape(atob(params.get("config")))));document.body.innerHTML="";const holder=document.createElement("div");holder.innerHTML=generated(c);document.write(generated(c));document.close();}catch(e){$("actionStatus").textContent="Invalid hosted frame configuration."}
+}else{update();$("hosted").disabled=false;}
+})();
+</script>
+</body></html>
