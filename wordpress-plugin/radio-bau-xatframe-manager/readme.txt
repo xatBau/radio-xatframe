@@ -3,7 +3,7 @@ Contributors: radiobau
 Tags: radio, xatframe, player
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPLv2 or later
 
 Gestor em desenvolvimento para criação e publicação de players Radio Bau.
@@ -46,6 +46,12 @@ Nunca colocar o token em JavaScript, HTML público, repositório Git ou campos v
 * Não instalar no site principal antes da conclusão dos testes de segurança e funcionamento.
 
 == Changelog ==
+
+= 0.4.2 =
+* Reorganizada a entrada do gerador: o visitante escolhe primeiro entre criação gratuita sem registo ou criação com conta.
+* Os formulários passam a aparecer apenas depois da escolha, mantendo o estilo visual existente.
+* Adicionados atalhos separados para iniciar sessão e criar conta.
+
 
 = 0.4.1 =
 * Melhorada a leitura de metadados Now Playing para formatos AzuraCast, Icecast e SHOUTcast comuns.
