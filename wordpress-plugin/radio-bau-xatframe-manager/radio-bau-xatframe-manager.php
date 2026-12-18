@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.0
+ * Version: 0.3.1
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.0';
+    const VERSION = '0.3.1';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -181,6 +181,31 @@ final class Radio_Bau_XatFrame_Manager {
         $path = 'players/' . rawurlencode($slug) . '/index.html';
         $html = $this->build_player_html($radio_name, $config);
         $endpoint = 'https://api.github.com/repos/' . $repo . '/contents/' . $path;
+        $existing = wp_remote_get($endpoint, array(
+            'timeout' => 15,
+            'headers' => array(
+                'Accept' => 'application/vnd.github+json',
+                'Authorization' => 'Bearer ' . RBXF_GITHUB_TOKEN,
+                'X-GitHub-Api-Version' => '2022-11-28',
+                'User-Agent' => 'Radio-Bau-XatFrame-Manager'
+            )
+        ));
+        if (is_wp_error($existing)) return false;
+        $existing_code = (int) wp_remote_retrieve_response_code($existing);
+        $existing_sha = '';
+        if ($existing_code === 200) {
+            $existing_data = json_decode(wp_remote_retrieve_body($existing), true);
+            if (!is_array($existing_data) || empty($existing_data['sha'])) return false;
+            $existing_sha = sanitize_text_field($existing_data['sha']);
+        } elseif ($existing_code !== 404) {
+            return false;
+        }
+        $payload = array(
+            'message' => 'Publish Radio Bau player ' . $slug,
+            'content' => base64_encode($html),
+            'branch' => $branch
+        );
+        if ($existing_sha !== '') $payload['sha'] = $existing_sha;
         $response = wp_remote_request($endpoint, array(
             'method' => 'PUT',
             'timeout' => 25,
@@ -190,11 +215,7 @@ final class Radio_Bau_XatFrame_Manager {
                 'X-GitHub-Api-Version' => '2022-11-28',
                 'User-Agent' => 'Radio-Bau-XatFrame-Manager'
             ),
-            'body' => wp_json_encode(array(
-                'message' => 'Publish Radio Bau player ' . $slug,
-                'content' => base64_encode($html),
-                'branch' => $branch
-            ))
+            'body' => wp_json_encode($payload)
         ));
         if (is_wp_error($response)) return false;
         $code = (int) wp_remote_retrieve_response_code($response);
@@ -228,10 +249,19 @@ final class Radio_Bau_XatFrame_Manager {
         $platform = isset($_POST['rbxf_platform']) ? sanitize_key(wp_unslash($_POST['rbxf_platform'])) : '';
         if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform, array('azuracast','icecast','shoutcast','custom'), true) || ($api !== '' && !wp_http_validate_url($api))) { $this->redirect_status('error'); }
         $config = array('platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt','background'=>'transparent','show_dj'=>true,'show_listeners'=>true,'show_next'=>true,'show_history'=>true,'show_footer'=>true);
-        $existing = $wpdb->get_row($wpdb->prepare("SELECT slug,status FROM " . self::table_name() . " WHERE id=%d AND owner_user_id=%d AND mode='registered'", $id, get_current_user_id()));
+        $existing = $wpdb->get_row($wpdb->prepare("SELECT slug,status,config FROM " . self::table_name() . " WHERE id=%d AND owner_user_id=%d AND mode='registered'", $id, get_current_user_id()));
+        if (!$existing) $this->redirect_status('error');
+        $old_config = json_decode($existing->config, true);
+        if (!is_array($old_config)) $old_config = array();
+        if (!empty($old_config['public_url'])) $config['public_url'] = $old_config['public_url'];
         $ok = $wpdb->update(self::table_name(), array('radio_name'=>$name,'config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')), array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered'));
         if ($ok === false) $this->redirect_status('error');
-        if ($existing && $existing->status === 'published' && !$this->publish_to_github($existing->slug, $name, $config)) $this->redirect_status('publish_error');
+        if ($existing->status === 'published') {
+            $url = $this->publish_to_github($existing->slug, $name, $config);
+            if (!$url) $this->redirect_status('publish_error');
+            $config['public_url'] = $url;
+            $wpdb->update(self::table_name(), array('config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')), array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered'));
+        }
         $this->redirect_status('updated');
     }
 
