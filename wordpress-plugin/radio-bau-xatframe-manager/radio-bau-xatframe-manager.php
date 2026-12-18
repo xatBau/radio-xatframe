@@ -67,12 +67,20 @@ final class Radio_Bau_XatFrame_Manager {
 
     public function render_shortcode() {
         $message = '';
+        $published_url = '';
         if (isset($_GET['rbxf_status'])) {
             $status = sanitize_key(wp_unslash($_GET['rbxf_status']));
             if ($status === 'saved') $message = 'Configuração guardada como rascunho. Ainda não existe link público.';
             if ($status === 'updated') $message = 'Configuração atualizada com sucesso.';
-            if ($status === 'published') { $public = isset($_GET['rbxf_url']) ? esc_url_raw(wp_unslash($_GET['rbxf_url'])) : ''; $message = $public ? 'Player publicado: ' . $public : 'Player publicado com sucesso.'; }
-            if ($status === 'publish_error') $message = 'Configuração guardada, mas a publicação falhou. Confirma a configuração do GitHub no wp-config.php.';
+            if ($status === 'published') {
+                $candidate = isset($_GET['rbxf_url']) ? esc_url_raw(wp_unslash($_GET['rbxf_url'])) : '';
+                $expected_host = 'xatbau.github.io';
+                if ($candidate && wp_parse_url($candidate, PHP_URL_HOST) === $expected_host && strpos($candidate, '/radio-xatframe/players/') !== false) {
+                    $published_url = $candidate;
+                }
+                $message = 'Player publicado com sucesso.';
+            }
+            if ($status === 'publish_error') $message = 'A publicação falhou. Confirma a ligação ao GitHub e tenta novamente através da edição do player.';
             if ($status === 'error') $message = 'Não foi possível guardar. Verifica os campos e tenta novamente.';
             if ($status === 'login') $message = 'Inicia sessão para criares um player associado à tua conta.';
             if ($status === 'rate_limited') $message = 'Atingiste o limite de criações sem registo. Tenta novamente mais tarde ou inicia sessão.';
@@ -90,7 +98,14 @@ final class Radio_Bau_XatFrame_Manager {
           </style>
           <h2>Radio Bau XatFrame Manager</h2>
           <p>Cria o teu player gratuito para o xat chat. Escolhe primeiro como queres continuar.</p>
-          <?php if ($message) : ?><div class="notice" role="status"><?php echo esc_html($message); ?></div><?php endif; ?>
+          <?php if ($message) : ?><div class="notice" role="status"><?php echo esc_html($message); ?>
+            <?php if ($published_url) : ?>
+              <p><a href="<?php echo esc_url($published_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($published_url); ?></a></p>
+              <label for="rbxf-embed-code">Código para incorporar o player</label>
+              <textarea id="rbxf-embed-code" readonly rows="3" style="width:100%;padding:10px;border-radius:8px;background:#0b1220;color:#fff;border:1px solid #80652f"><?php echo esc_textarea('<iframe src="' . $published_url . '" title="Radio player" width="100%" height="220" frameborder="0" scrolling="no" allow="autoplay"></iframe>'); ?></textarea>
+              <button type="button" class="rbxf-copy-embed" onclick="var f=this.parentNode.querySelector('#rbxf-embed-code');f.select();f.setSelectionRange(0,99999);if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(f.value).then(()=>{this.textContent='Copiado!';});}else{document.execCommand('copy');this.textContent='Copiado!';}">Copiar código</button>
+            <?php endif; ?>
+          </div><?php endif; ?>
 
           <div class="rbxf-choice-screen" id="rbxf-choice-screen">
             <div class="rbxf-options">
