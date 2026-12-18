@@ -9,7 +9,7 @@
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.2.0';
+    const VERSION = '0.3.0';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -70,6 +70,8 @@ final class Radio_Bau_XatFrame_Manager {
             $status = sanitize_key(wp_unslash($_GET['rbxf_status']));
             if ($status === 'saved') $message = 'Configuração guardada como rascunho. Ainda não existe link público.';
             if ($status === 'updated') $message = 'Configuração atualizada com sucesso.';
+            if ($status === 'published') $message = 'Player enviado para o GitHub Pages. O endereço aparece na lista da tua conta.';
+            if ($status === 'publish_error') $message = 'Configuração guardada, mas a publicação falhou. Confirma a configuração do GitHub no wp-config.php.';
             if ($status === 'error') $message = 'Não foi possível guardar. Verifica os campos e tenta novamente.';
             if ($status === 'login') $message = 'Inicia sessão para criares um player associado à tua conta.';
         }
@@ -128,7 +130,7 @@ final class Radio_Bau_XatFrame_Manager {
         echo '<h3>Os meus players</h3>';
         if (!$items) { echo '<p>Ainda não tens players guardados.</p>'; return; }
         echo '<ul>';
-        foreach ($items as $item) { echo '<li><strong>' . esc_html($item->radio_name) . '</strong> — ' . esc_html($item->status) . ' — ' . esc_html($item->created_at) . '</li>'; $cfg=json_decode($item->config,true); if(!is_array($cfg)) $cfg=array(); echo '<details><summary>Editar configuração</summary><form method="post">'; wp_nonce_field(self::EDIT_NONCE_ACTION . '_' . (int)$item->id, '_wpnonce'); echo '<input type="hidden" name="rbxf_action" value="edit_player"><input type="hidden" name="rbxf_player_id" value="' . esc_attr((int)$item->id) . '"><label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required value="' . esc_attr($item->radio_name) . '"><label>Servidor</label><select name="rbxf_platform">'; foreach(array('azuracast'=>'AzuraCast','icecast'=>'Icecast','shoutcast'=>'SHOUTcast','custom'=>'API JSON personalizada') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['platform'])?$cfg['platform']:'',$key,false) . '>' . esc_html($label) . '</option>'; echo '</select><label>URL do stream</label><input type="url" name="rbxf_stream_url" required maxlength="500" value="' . esc_attr(isset($cfg['stream_url'])?$cfg['stream_url']:'') . '"><label>URL da API Now Playing</label><input type="url" name="rbxf_api_url" maxlength="500" value="' . esc_attr(isset($cfg['api_url'])?$cfg['api_url']:'') . '"><button type="submit">Guardar alterações</button></form></details>'; }
+        foreach ($items as $item) { echo '<li><strong>' . esc_html($item->radio_name) . '</strong> — ' . esc_html($item->status) . ' — ' . esc_html($item->created_at) . '</li>'; $saved_cfg=json_decode($item->config,true); if(is_array($saved_cfg) && !empty($saved_cfg['public_url'])) echo '<p><a href="' . esc_url($saved_cfg['public_url']) . '" target="_blank" rel="noopener">Abrir player publicado</a></p>'; $cfg=json_decode($item->config,true); if(!is_array($cfg)) $cfg=array(); echo '<details><summary>Editar configuração</summary><form method="post">'; wp_nonce_field(self::EDIT_NONCE_ACTION . '_' . (int)$item->id, '_wpnonce'); echo '<input type="hidden" name="rbxf_action" value="edit_player"><input type="hidden" name="rbxf_player_id" value="' . esc_attr((int)$item->id) . '"><label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required value="' . esc_attr($item->radio_name) . '"><label>Servidor</label><select name="rbxf_platform">'; foreach(array('azuracast'=>'AzuraCast','icecast'=>'Icecast','shoutcast'=>'SHOUTcast','custom'=>'API JSON personalizada') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['platform'])?$cfg['platform']:'',$key,false) . '>' . esc_html($label) . '</option>'; echo '</select><label>URL do stream</label><input type="url" name="rbxf_stream_url" required maxlength="500" value="' . esc_attr(isset($cfg['stream_url'])?$cfg['stream_url']:'') . '"><label>URL da API Now Playing</label><input type="url" name="rbxf_api_url" maxlength="500" value="' . esc_attr(isset($cfg['api_url'])?$cfg['api_url']:'') . '"><button type="submit">Guardar alterações</button></form></details>'; }
         echo '</ul>';
     }
 
@@ -160,9 +162,58 @@ final class Radio_Bau_XatFrame_Manager {
         $data = array('public_id'=>$public_id,'slug'=>$slug,'owner_user_id'=>$mode === 'registered' ? get_current_user_id() : null,'mode'=>$mode,'radio_name'=>$name,'config'=>wp_json_encode($config),'status'=>'draft','created_at'=>$now,'updated_at'=>$now);
         $ok = $wpdb->insert(self::table_name(),$data);
         if (!$ok) { wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit; }
-        wp_safe_redirect(add_query_arg('rbxf_status','saved',$redirect)); exit;
+        $player_id = (int)$wpdb->insert_id;
+        $published = $this->publish_to_github($slug, $name, $config);
+        if ($published) {
+            $config['public_url'] = $published;
+            $wpdb->update(self::table_name(), array('config'=>wp_json_encode($config),'status'=>'published','updated_at'=>current_time('mysql')), array('id'=>$player_id));
+            wp_safe_redirect(add_query_arg('rbxf_status','published',$redirect)); exit;
+        }
+        wp_safe_redirect(add_query_arg('rbxf_status', defined('RBXF_GITHUB_TOKEN') ? 'publish_error' : 'saved',$redirect)); exit;
     }
 
+
+
+    private function publish_to_github($slug, $radio_name, $config) {
+        if (!defined('RBXF_GITHUB_TOKEN') || !RBXF_GITHUB_TOKEN) return false;
+        $branch = defined('RBXF_GITHUB_BRANCH') ? RBXF_GITHUB_BRANCH : 'development';
+        $repo = 'xatBau/radio-xatframe';
+        $path = 'players/' . rawurlencode($slug) . '/index.html';
+        $html = $this->build_player_html($radio_name, $config);
+        $endpoint = 'https://api.github.com/repos/' . $repo . '/contents/' . $path;
+        $response = wp_remote_request($endpoint, array(
+            'method' => 'PUT',
+            'timeout' => 25,
+            'headers' => array(
+                'Accept' => 'application/vnd.github+json',
+                'Authorization' => 'Bearer ' . RBXF_GITHUB_TOKEN,
+                'X-GitHub-Api-Version' => '2022-11-28',
+                'User-Agent' => 'Radio-Bau-XatFrame-Manager'
+            ),
+            'body' => wp_json_encode(array(
+                'message' => 'Publish Radio Bau player ' . $slug,
+                'content' => base64_encode($html),
+                'branch' => $branch
+            ))
+        ));
+        if (is_wp_error($response)) return false;
+        $code = (int) wp_remote_retrieve_response_code($response);
+        if ($code !== 201 && $code !== 200) return false;
+        return 'https://xatbau.github.io/radio-xatframe/players/' . rawurlencode($slug) . '/';
+    }
+
+    private function build_player_html($radio_name, $config) {
+        $stream = isset($config['stream_url']) ? $config['stream_url'] : '';
+        $api = isset($config['api_url']) ? $config['api_url'] : '';
+        $title = esc_html($radio_name);
+        $stream_attr = esc_url($stream);
+        $api_json = wp_json_encode($api);
+        $script = '';
+        if ($api !== '') {
+            $script = '<script>(function(){const api=' . $api_json . ';async function update(){try{const r=await fetch(api,{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();const song=(d.now_playing&&d.now_playing.song)||d.song||{};document.getElementById("track").textContent=[song.artist,song.title].filter(Boolean).join(" — ")||"A transmitir agora";const live=d.live||{};document.getElementById("dj").textContent=live.streamer_name?"DJ: "+live.streamer_name:"";const n=d.listeners&&d.listeners.current;document.getElementById("listeners").textContent=n!==undefined?"Ouvintes: "+n:"";}catch(e){document.getElementById("track").textContent="A rádio está online";}}update();setInterval(update,15000);})();</script>';
+        }
+        return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title><style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#f4f6fb;font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{max-width:420px;margin:12px auto;padding:16px;border:1px solid #39465d;border-radius:16px;background:#111827}.rb-player h1{font-size:19px;margin:0 0 8px;color:#f4d58c}.rb-player p{margin:5px 0;color:#cbd5e1}.rb-player audio{width:100%;margin-top:12px}.powered{text-align:center;font-size:11px;margin-top:12px;color:#a6b0c2}</style></head><body><main class="rb-player"><h1>' . $title . '</h1><p id="track">A carregar informação da rádio…</p><p id="dj"></p><p id="listeners"></p><audio controls preload="none" src="' . $stream_attr . '"></audio><p class="powered">Powered by Radio Bau</p></main>' . $script . '</body></html>';
+    }
 
     private function handle_edit_submission() {
         if (!is_user_logged_in()) { $this->redirect_status('error'); }
