@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.7
+ * Version: 0.3.8
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.7';
+    const VERSION = '0.3.8';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -157,7 +157,7 @@ final class Radio_Bau_XatFrame_Manager {
                 preview=document.createElement('div');
                 preview.className='rbxf-preview';
                 preview.style.cssText='max-width:420px;margin:12px auto;padding:16px;border:1px solid #e4b85c;border-radius:16px;background:#111827;color:#f4f6fb';
-                preview.innerHTML='<strong class="rbxf-preview-title" style="display:block;font-size:19px">Nome da rádio</strong><p>A transmitir agora</p><p class="rbxf-preview-dj">DJ: Nome do DJ</p><p class="rbxf-preview-listeners">Ouvintes: 123</p><div style="height:34px;border-radius:8px;background:#263247;padding:8px">▶ Player de áudio</div><small class="rbxf-preview-footer">Powered by Radio Bau</small>';
+                preview.innerHTML='<img class="rbxf-preview-logo" alt="Pré-visualização do logótipo" style="display:none;max-width:100%;max-height:72px;object-fit:contain;margin:0 auto 12px"><strong class="rbxf-preview-title" style="display:block;font-size:19px">Nome da rádio</strong><p>A transmitir agora</p><p class="rbxf-preview-dj">DJ: Nome do DJ</p><p class="rbxf-preview-listeners">Ouvintes: 123</p><div style="height:34px;border-radius:8px;background:#263247;padding:8px">▶ Player de áudio</div><small class="rbxf-preview-footer">Powered by Radio Bau</small>';
                 form.appendChild(preview);
               }
               function update(){
@@ -199,6 +199,7 @@ final class Radio_Bau_XatFrame_Manager {
             echo '<details><summary>Editar configuração</summary><form method="post">';
             wp_nonce_field(self::EDIT_NONCE_ACTION . '_' . (int)$item->id, '_wpnonce');
             echo '<input type="hidden" name="rbxf_action" value="edit_player"><input type="hidden" name="rbxf_player_id" value="' . esc_attr((int)$item->id) . '">';
+            echo '<div class="rbxf-preview" style="max-width:' . esc_attr(isset($cfg['width'])?(int)$cfg['width']:420) . 'px;margin:12px 0;padding:16px;border:1px solid ' . esc_attr(isset($cfg['accent'])?$cfg['accent']:'#e4b85c') . ';border-radius:16px;background:' . esc_attr(isset($cfg['theme']) && $cfg['theme']==='light'?'#f8fafc':(isset($cfg['theme']) && $cfg['theme']==='transparent'?'transparent':'#111827')) . ';color:' . esc_attr(isset($cfg['theme']) && $cfg['theme']==='light'?'#172033':'#f4f6fb') . '"><img class="rbxf-preview-logo" alt="Pré-visualização do logótipo" style="display:' . (!empty($cfg['logo_url'])?'block':'none') . ';max-width:100%;max-height:72px;object-fit:contain;margin:0 auto 12px"' . (!empty($cfg['logo_url'])?' src="' . esc_url($cfg['logo_url']) . '"':'') . '><strong class="rbxf-preview-title" style="display:block;color:' . esc_attr(isset($cfg['accent'])?$cfg['accent']:'#e4b85c') . ';font-size:19px">' . esc_html($item->radio_name) . '</strong><p>A transmitir agora</p><p class="rbxf-preview-dj">DJ: Nome do DJ</p><p class="rbxf-preview-listeners">Ouvintes: 123</p><div style="height:34px;border-radius:8px;background:#263247;padding:8px">▶ Player de áudio</div><small class="rbxf-preview-footer">Powered by Radio Bau</small></div>';
             echo '<label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required value="' . esc_attr($item->radio_name) . '">';
             echo '<label>Servidor</label><select name="rbxf_platform">';
             foreach (array('azuracast'=>'AzuraCast','icecast'=>'Icecast','shoutcast'=>'SHOUTcast','custom'=>'API JSON personalizada') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['platform'])?$cfg['platform']:'',$key,false) . '>' . esc_html($label) . '</option>';
