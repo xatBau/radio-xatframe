@@ -89,12 +89,36 @@ final class Radio_Bau_XatFrame_Manager {
           .rbxf-manager small{font-size:12px;color:#a6b0c2}.rbxf-manager audio{width:100%}
           </style>
           <h2>Radio Bau XatFrame Manager</h2>
-          <p>Escolhe como pretendes criar o teu player.</p>
+          <p>Cria o teu player gratuito para o xat chat. Escolhe primeiro como queres continuar.</p>
           <?php if ($message) : ?><div class="notice" role="status"><?php echo esc_html($message); ?></div><?php endif; ?>
-          <div class="rbxf-options">
+
+          <div class="rbxf-choice-screen" id="rbxf-choice-screen">
+            <div class="rbxf-options">
+              <section class="rbxf-option">
+                <h3>Player gratuito · Sem registo</h3>
+                <p>Cria e publica o teu player sem criar uma conta.</p>
+                <ul><li>Link público e código HTML</li><li>Sem histórico nem edição posterior</li><li>Se perderes o link, não será possível recuperá-lo</li></ul>
+                <button type="button" class="rbxf-choice-button" data-rbxf-show="guest">Criar player gratuito</button>
+              </section>
+              <section class="rbxf-option">
+                <h3>Player gratuito · Com conta</h3>
+                <p>Cria uma conta gratuita para guardar e gerir os teus players.</p>
+                <ul><li>Histórico e recuperação dos links</li><li>Editar e atualizar os teus players</li><li>Manter o mesmo link público ao atualizar</li></ul>
+                <?php if (is_user_logged_in()) : ?>
+                  <button type="button" class="rbxf-choice-button" data-rbxf-show="registered">Continuar com a minha conta</button>
+                <?php else : ?>
+                  <p class="rbxf-account-links"><a href="<?php echo esc_url(wp_login_url(get_permalink())); ?>">Já tens conta? Log in</a></p>
+                  <p class="rbxf-account-links"><a href="<?php echo esc_url(wp_registration_url()); ?>">Ainda não tens conta? Register here</a></p>
+                <?php endif; ?>
+              </section>
+            </div>
+          </div>
+
+          <div class="rbxf-form-panel" id="rbxf-guest-panel" hidden>
+            <button type="button" class="rbxf-back-button" data-rbxf-back>← Voltar às opções</button>
             <section class="rbxf-option">
-              <h3>Criar sem registo</h3>
-              <p>Sem histórico, recuperação ou edição posterior. Se perderes o link ou quiseres alterar o player, terás de criar outro.</p>
+              <h3>Criar player gratuito sem registo</h3>
+              <p>Preenche os dados da tua rádio. Esta modalidade não guarda histórico nem permite edição posterior.</p>
               <form method="post">
                 <?php wp_nonce_field(self::NONCE_ACTION, '_wpnonce'); ?>
                 <input type="hidden" name="rbxf_action" value="create_player"><input type="hidden" name="rbxf_mode" value="guest">
@@ -109,12 +133,17 @@ final class Radio_Bau_XatFrame_Manager {
                 <label><input type="checkbox" name="rbxf_show_dj" value="1" checked> Mostrar DJ</label>
                 <label><input type="checkbox" name="rbxf_show_listeners" value="1" checked> Mostrar ouvintes</label>
                 <label><input type="checkbox" name="rbxf_show_footer" value="1" checked> Mostrar Powered by Radio Bau</label>
-                <p><small>Ao continuar, confirmas que não poderás recuperar nem editar este player.</small></p><button type="submit">Continuar sem registo</button>
+                <p><small>Ao continuar, confirmas que não poderás recuperar nem editar este player.</small></p><button type="submit">Publicar player gratuito</button>
               </form>
             </section>
+          </div>
+
+          <?php if (is_user_logged_in()) : ?>
+          <div class="rbxf-form-panel" id="rbxf-registered-panel" hidden>
+            <button type="button" class="rbxf-back-button" data-rbxf-back>← Voltar às opções</button>
             <section class="rbxf-option">
-              <h3>Criar com registo</h3><p>Guarda os teus players na conta, consulta o histórico e recupera as configurações.</p>
-              <?php if (is_user_logged_in()) : ?>
+              <h3>Criar player com a minha conta</h3>
+              <p>O player ficará guardado na tua conta para poderes consultar o histórico, recuperar o link e editar as configurações.</p>
               <form method="post">
                 <?php wp_nonce_field(self::NONCE_ACTION, '_wpnonce'); ?>
                 <input type="hidden" name="rbxf_action" value="create_player"><input type="hidden" name="rbxf_mode" value="registered">
@@ -129,11 +158,44 @@ final class Radio_Bau_XatFrame_Manager {
                 <label><input type="checkbox" name="rbxf_show_dj" value="1" checked> Mostrar DJ</label>
                 <label><input type="checkbox" name="rbxf_show_listeners" value="1" checked> Mostrar ouvintes</label>
                 <label><input type="checkbox" name="rbxf_show_footer" value="1" checked> Mostrar Powered by Radio Bau</label>
-                <button type="submit">Guardar configuração</button>
+                <button type="submit">Guardar e publicar player</button>
               </form>
-              <?php else : ?><p><a href="<?php echo esc_url(wp_login_url(get_permalink())); ?>">Iniciar sessão ou criar conta</a> para guardar e gerir os teus players.</p><?php endif; ?>
             </section>
           </div>
+          <?php endif; ?>
+
+          <style>
+            .rbxf-choice-button{width:100%;margin-top:12px}
+            .rbxf-back-button{margin:0 0 14px;background:transparent!important;color:#f4d58c!important;border:1px solid #80652f!important}
+            .rbxf-account-links{margin:8px 0}
+            .rbxf-account-links a{color:#f4d58c;text-decoration:underline}
+            .rbxf-option ul{color:#cbd5e1;padding-left:20px}
+            .rbxf-form-panel[hidden],.rbxf-choice-screen[hidden]{display:none!important}
+          </style>
+          <script>
+          (function(){
+            var root=document.currentScript&&document.currentScript.closest('.rbxf-manager');
+            if(!root) return;
+            var choices=root.querySelector('#rbxf-choice-screen');
+            var guest=root.querySelector('#rbxf-guest-panel');
+            var registered=root.querySelector('#rbxf-registered-panel');
+            root.querySelectorAll('[data-rbxf-show]').forEach(function(button){
+              button.addEventListener('click',function(){
+                var mode=button.getAttribute('data-rbxf-show');
+                choices.hidden=true;
+                if(guest) guest.hidden=mode!=='guest';
+                if(registered) registered.hidden=mode!=='registered';
+              });
+            });
+            root.querySelectorAll('[data-rbxf-back]').forEach(function(button){
+              button.addEventListener('click',function(){
+                if(guest) guest.hidden=true;
+                if(registered) registered.hidden=true;
+                choices.hidden=false;
+              });
+            });
+          })();
+          </script>
           <p><small>Português · Română · English. As configurações ficam em rascunho até a publicação ser configurada.</small></p>
           <section class="rbxf-option rbxf-preview-wrap" aria-live="polite">
             <h3>Pré-visualização</h3>
