@@ -24,3 +24,14 @@ jobs:
           php-version: '8.2'
       - name: Check PHP syntax
         run: find wordpress-plugin -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - name: Package WordPress plugin
+        run: |
+          cd wordpress-plugin
+          zip -r ../radio-bau-xatframe-manager.zip radio-bau-xatframe-manager
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: radio-bau-xatframe-manager
+          path: radio-bau-xatframe-manager.zip
+          if-no-files-found: error
+          retention-days: 30
