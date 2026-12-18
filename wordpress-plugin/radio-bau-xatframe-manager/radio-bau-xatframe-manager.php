@@ -148,7 +148,7 @@ final class Radio_Bau_XatFrame_Manager {
 
         $mode = isset($_POST['rbxf_mode']) ? sanitize_key(wp_unslash($_POST['rbxf_mode'])) : '';
         if (!in_array($mode,array('guest','registered'),true) || ($mode === 'registered' && !is_user_logged_in())) {
-            wp_safe_redirect(add_query_arg($mode === 'registered' ? 'login' : 'error','',$redirect)); exit;
+            wp_safe_redirect(add_query_arg('rbxf_status', $mode === 'registered' ? 'login' : 'error', $redirect)); exit;
         }
 
         $name = isset($_POST['rbxf_radio_name']) ? sanitize_text_field(wp_unslash($_POST['rbxf_radio_name'])) : '';
