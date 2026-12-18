@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.8
+ * Version: 0.3.9
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.8';
+    const VERSION = '0.3.9';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -323,7 +323,8 @@ final class Radio_Bau_XatFrame_Manager {
         $path = 'players/' . rawurlencode($slug) . '/index.html';
         $html = $this->build_player_html($radio_name, $config);
         $endpoint = 'https://api.github.com/repos/' . $repo . '/contents/' . $path;
-        $existing = wp_remote_get($endpoint, array(
+        // Read the existing file from the same branch that receives the update.
+        $existing = wp_remote_get($endpoint . '?ref=' . rawurlencode($branch), array(
             'timeout' => 15,
             'headers' => array(
                 'Accept' => 'application/vnd.github+json',
