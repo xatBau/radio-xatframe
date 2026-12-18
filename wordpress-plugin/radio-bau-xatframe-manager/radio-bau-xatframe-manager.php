@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.3
+ * Version: 0.3.4
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.3';
+    const VERSION = '0.3.4';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -102,6 +102,12 @@ final class Radio_Bau_XatFrame_Manager {
                 <label>Servidor</label><select name="rbxf_platform"><option value="azuracast">AzuraCast</option><option value="icecast">Icecast</option><option value="shoutcast">SHOUTcast</option><option value="custom">API JSON personalizada</option></select>
                 <label>URL do stream</label><input name="rbxf_stream_url" type="url" maxlength="500" required placeholder="https://...">
                 <label>URL da API Now Playing (opcional)</label><input name="rbxf_api_url" type="url" maxlength="500" placeholder="https://...">
+                <label>Cor principal</label><input type="color" name="rbxf_accent" value="#e4b85c">
+                <label>Fundo do player</label><select name="rbxf_theme"><option value="dark">Escuro</option><option value="transparent">Transparente</option><option value="light">Claro</option></select>
+                <label>Largura do player</label><select name="rbxf_width"><option value="320">Compacto (320px)</option><option value="420" selected>Normal (420px)</option><option value="560">Largo (560px)</option></select>
+                <label><input type="checkbox" name="rbxf_show_dj" value="1" checked> Mostrar DJ</label>
+                <label><input type="checkbox" name="rbxf_show_listeners" value="1" checked> Mostrar ouvintes</label>
+                <label><input type="checkbox" name="rbxf_show_footer" value="1" checked> Mostrar Powered by Radio Bau</label>
                 <p><small>Ao continuar, confirmas que não poderás recuperar nem editar este player.</small></p><button type="submit">Continuar sem registo</button>
               </form>
             </section>
@@ -115,6 +121,12 @@ final class Radio_Bau_XatFrame_Manager {
                 <label>Servidor</label><select name="rbxf_platform"><option value="azuracast">AzuraCast</option><option value="icecast">Icecast</option><option value="shoutcast">SHOUTcast</option><option value="custom">API JSON personalizada</option></select>
                 <label>URL do stream</label><input name="rbxf_stream_url" type="url" maxlength="500" required placeholder="https://...">
                 <label>URL da API Now Playing (opcional)</label><input name="rbxf_api_url" type="url" maxlength="500" placeholder="https://...">
+                <label>Cor principal</label><input type="color" name="rbxf_accent" value="#e4b85c">
+                <label>Fundo do player</label><select name="rbxf_theme"><option value="dark">Escuro</option><option value="transparent">Transparente</option><option value="light">Claro</option></select>
+                <label>Largura do player</label><select name="rbxf_width"><option value="320">Compacto (320px)</option><option value="420" selected>Normal (420px)</option><option value="560">Largo (560px)</option></select>
+                <label><input type="checkbox" name="rbxf_show_dj" value="1" checked> Mostrar DJ</label>
+                <label><input type="checkbox" name="rbxf_show_listeners" value="1" checked> Mostrar ouvintes</label>
+                <label><input type="checkbox" name="rbxf_show_footer" value="1" checked> Mostrar Powered by Radio Bau</label>
                 <button type="submit">Guardar configuração</button>
               </form>
               <?php else : ?><p><a href="<?php echo esc_url(wp_login_url(get_permalink())); ?>">Iniciar sessão ou criar conta</a> para guardar e gerir os teus players.</p><?php endif; ?>
@@ -178,7 +190,20 @@ final class Radio_Bau_XatFrame_Manager {
         global $wpdb;
         $slug = 'xatframe_' . gmdate('Ymd') . '_' . strtolower(wp_generate_password(12,false,false));
         $now = current_time('mysql');
-        $config = array('platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt','background'=>'transparent','show_dj'=>true,'show_listeners'=>true,'show_next'=>true,'show_history'=>true,'show_footer'=>true);
+        $accent = isset($_POST['rbxf_accent']) ? sanitize_hex_color(wp_unslash($_POST['rbxf_accent'])) : '#e4b85c';
+        $theme = isset($_POST['rbxf_theme']) ? sanitize_key(wp_unslash($_POST['rbxf_theme'])) : 'dark';
+        $width = isset($_POST['rbxf_width']) ? absint($_POST['rbxf_width']) : 420;
+        if (!$accent) $accent = '#e4b85c';
+        if (!in_array($theme, array('dark','transparent','light'), true)) $theme = 'dark';
+        if (!in_array($width, array(320,420,560), true)) $width = 420;
+        $config = array(
+            'platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt',
+            'accent'=>$accent,'theme'=>$theme,'width'=>$width,
+            'show_dj'=>!empty($_POST['rbxf_show_dj']),
+            'show_listeners'=>!empty($_POST['rbxf_show_listeners']),
+            'show_next'=>true,'show_history'=>true,
+            'show_footer'=>!empty($_POST['rbxf_show_footer'])
+        );
 
         // Guests publish without creating a WordPress database record or history.
         // Registered users get a persistent record tied to their own account.
@@ -269,16 +294,27 @@ final class Radio_Bau_XatFrame_Manager {
     }
 
     private function build_player_html($radio_name, $config) {
-        $stream = isset($config['stream_url']) ? $config['stream_url'] : '';
-        $api = isset($config['api_url']) ? $config['api_url'] : '';
+        $stream = isset($config['stream_url']) ? esc_url($config['stream_url']) : '';
+        $api = isset($config['api_url']) ? esc_url($config['api_url']) : '';
         $title = esc_html($radio_name);
-        $stream_attr = esc_url($stream);
+        $accent = isset($config['accent']) && sanitize_hex_color($config['accent']) ? sanitize_hex_color($config['accent']) : '#e4b85c';
+        $theme = isset($config['theme']) && in_array($config['theme'], array('dark','transparent','light'), true) ? $config['theme'] : 'dark';
+        $width = isset($config['width']) && in_array((int)$config['width'], array(320,420,560), true) ? (int)$config['width'] : 420;
+        $background = $theme === 'transparent' ? 'transparent' : ($theme === 'light' ? '#f8fafc' : '#111827');
+        $foreground = $theme === 'light' ? '#172033' : '#f4f6fb';
+        $muted = $theme === 'light' ? '#526078' : '#cbd5e1';
+        $show_dj = !isset($config['show_dj']) || $config['show_dj'];
+        $show_listeners = !isset($config['show_listeners']) || $config['show_listeners'];
+        $show_footer = !isset($config['show_footer']) || $config['show_footer'];
         $api_json = wp_json_encode($api);
         $script = '';
         if ($api !== '') {
-            $script = '<script>(function(){const api=' . $api_json . ';async function update(){try{const r=await fetch(api,{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();const song=(d.now_playing&&d.now_playing.song)||d.song||{};document.getElementById("track").textContent=[song.artist,song.title].filter(Boolean).join(" — ")||"A transmitir agora";const live=d.live||{};document.getElementById("dj").textContent=live.streamer_name?"DJ: "+live.streamer_name:"";const n=d.listeners&&d.listeners.current;document.getElementById("listeners").textContent=n!==undefined?"Ouvintes: "+n:"";}catch(e){document.getElementById("track").textContent="A rádio está online";}}update();setInterval(update,15000);})();</script>';
+            $script = '<script>(function(){const api=' . $api_json . ';async function update(){try{const r=await fetch(api,{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();const song=(d.now_playing&&d.now_playing.song)||d.song||{};document.getElementById("track").textContent=[song.artist,song.title].filter(Boolean).join(" — ")||"A transmitir agora";const live=d.live||{};const dj=document.getElementById("dj");if(dj)dj.textContent=live.streamer_name?"DJ: "+live.streamer_name:"";const n=d.listeners&&d.listeners.current;const listeners=document.getElementById("listeners");if(listeners)listeners.textContent=n!==undefined?"Ouvintes: "+n:"";}catch(e){document.getElementById("track").textContent="A rádio está online";}}update();setInterval(update,15000);})();</script>';
         }
-        return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title><style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#f4f6fb;font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{max-width:420px;margin:12px auto;padding:16px;border:1px solid #39465d;border-radius:16px;background:#111827}.rb-player h1{font-size:19px;margin:0 0 8px;color:#f4d58c}.rb-player p{margin:5px 0;color:#cbd5e1}.rb-player audio{width:100%;margin-top:12px}.powered{text-align:center;font-size:11px;margin-top:12px;color:#a6b0c2}</style></head><body><main class="rb-player"><h1>' . $title . '</h1><p id="track">A carregar informação da rádio…</p><p id="dj"></p><p id="listeners"></p><audio controls preload="none" src="' . $stream_attr . '"></audio><p class="powered">Powered by Radio Bau</p></main>' . $script . '</body></html>';
+        $dj_html = $show_dj ? '<p id="dj"></p>' : '';
+        $listeners_html = $show_listeners ? '<p id="listeners"></p>' : '';
+        $footer_html = $show_footer ? '<p class="powered">Powered by Radio Bau</p>' : '';
+        return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title><style>*{box-sizing:border-box}body{margin:0;background:transparent;color:' . $foreground . ';font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{width:calc(100% - 24px);max-width:' . $width . 'px;margin:12px auto;padding:16px;border:1px solid ' . $accent . '66;border-radius:16px;background:' . $background . '}.rb-player h1{font-size:19px;margin:0 0 8px;color:' . $accent . '}.rb-player p{margin:5px 0;color:' . $muted . '}.rb-player audio{width:100%;margin-top:12px}.powered{text-align:center;font-size:11px;margin-top:12px;opacity:.8}</style></head><body><main class="rb-player"><h1>' . $title . '</h1><p id="track">A carregar informação da rádio…</p>' . $dj_html . $listeners_html . '<audio controls preload="none" src="' . $stream . '"></audio>' . $footer_html . '</main>' . $script . '</body></html>';
     }
 
     private function handle_edit_submission() {
