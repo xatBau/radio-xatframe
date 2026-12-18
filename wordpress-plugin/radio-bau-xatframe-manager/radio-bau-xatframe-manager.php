@@ -70,7 +70,7 @@ final class Radio_Bau_XatFrame_Manager {
             $status = sanitize_key(wp_unslash($_GET['rbxf_status']));
             if ($status === 'saved') $message = 'Configuração guardada como rascunho. Ainda não existe link público.';
             if ($status === 'updated') $message = 'Configuração atualizada com sucesso.';
-            if ($status === 'published') $message = 'Player enviado para o GitHub Pages. O endereço aparece na lista da tua conta.';
+            if ($status === 'published') { $public = isset($_GET['rbxf_url']) ? esc_url_raw(wp_unslash($_GET['rbxf_url'])) : ''; $message = $public ? 'Player publicado: ' . $public : 'Player publicado com sucesso.'; }
             if ($status === 'publish_error') $message = 'Configuração guardada, mas a publicação falhou. Confirma a configuração do GitHub no wp-config.php.';
             if ($status === 'error') $message = 'Não foi possível guardar. Verifica os campos e tenta novamente.';
             if ($status === 'login') $message = 'Inicia sessão para criares um player associado à tua conta.';
@@ -167,7 +167,7 @@ final class Radio_Bau_XatFrame_Manager {
         if ($published) {
             $config['public_url'] = $published;
             $wpdb->update(self::table_name(), array('config'=>wp_json_encode($config),'status'=>'published','updated_at'=>current_time('mysql')), array('id'=>$player_id));
-            wp_safe_redirect(add_query_arg('rbxf_status','published',$redirect)); exit;
+            wp_safe_redirect(add_query_arg(array('rbxf_status'=>'published','rbxf_url'=>$published),$redirect)); exit;
         }
         wp_safe_redirect(add_query_arg('rbxf_status', defined('RBXF_GITHUB_TOKEN') ? 'publish_error' : 'saved',$redirect)); exit;
     }
@@ -228,8 +228,11 @@ final class Radio_Bau_XatFrame_Manager {
         $platform = isset($_POST['rbxf_platform']) ? sanitize_key(wp_unslash($_POST['rbxf_platform'])) : '';
         if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform, array('azuracast','icecast','shoutcast','custom'), true) || ($api !== '' && !wp_http_validate_url($api))) { $this->redirect_status('error'); }
         $config = array('platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt','background'=>'transparent','show_dj'=>true,'show_listeners'=>true,'show_next'=>true,'show_history'=>true,'show_footer'=>true);
+        $existing = $wpdb->get_row($wpdb->prepare("SELECT slug,status FROM " . self::table_name() . " WHERE id=%d AND owner_user_id=%d AND mode='registered'", $id, get_current_user_id()));
         $ok = $wpdb->update(self::table_name(), array('radio_name'=>$name,'config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')), array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered'));
-        $this->redirect_status($ok !== false ? 'updated' : 'error');
+        if ($ok === false) $this->redirect_status('error');
+        if ($existing && $existing->status === 'published' && !$this->publish_to_github($existing->slug, $name, $config)) $this->redirect_status('publish_error');
+        $this->redirect_status('updated');
     }
 
     private function redirect_status($status) {
