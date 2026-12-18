@@ -2,16 +2,17 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.1.1
+ * Version: 0.2.0
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.1.1';
+    const VERSION = '0.2.0';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
+    const EDIT_NONCE_ACTION = 'rbxf_edit_player';
     const QUERY_VAR = 'rbxf_player';
 
     public function __construct() {
@@ -68,6 +69,7 @@ final class Radio_Bau_XatFrame_Manager {
         if (isset($_GET['rbxf_status'])) {
             $status = sanitize_key(wp_unslash($_GET['rbxf_status']));
             if ($status === 'saved') $message = 'Configuração guardada como rascunho. Ainda não existe link público.';
+            if ($status === 'updated') $message = 'Configuração atualizada com sucesso.';
             if ($status === 'error') $message = 'Não foi possível guardar. Verifica os campos e tenta novamente.';
             if ($status === 'login') $message = 'Inicia sessão para criares um player associado à tua conta.';
         }
@@ -122,16 +124,19 @@ final class Radio_Bau_XatFrame_Manager {
 
     private function render_user_players() {
         global $wpdb;
-        $items = $wpdb->get_results($wpdb->prepare("SELECT radio_name,status,created_at FROM " . self::table_name() . " WHERE owner_user_id=%d ORDER BY id DESC LIMIT 50", get_current_user_id()));
+        $items = $wpdb->get_results($wpdb->prepare("SELECT id,radio_name,status,created_at,config FROM " . self::table_name() . " WHERE owner_user_id=%d ORDER BY id DESC LIMIT 50", get_current_user_id()));
         echo '<h3>Os meus players</h3>';
         if (!$items) { echo '<p>Ainda não tens players guardados.</p>'; return; }
         echo '<ul>';
-        foreach ($items as $item) echo '<li>' . esc_html($item->radio_name) . ' — ' . esc_html($item->status) . ' — ' . esc_html($item->created_at) . '</li>';
+        foreach ($items as $item) { echo '<li><strong>' . esc_html($item->radio_name) . '</strong> — ' . esc_html($item->status) . ' — ' . esc_html($item->created_at) . '</li>'; $cfg=json_decode($item->config,true); if(!is_array($cfg)) $cfg=array(); echo '<details><summary>Editar configuração</summary><form method="post">'; wp_nonce_field(self::EDIT_NONCE_ACTION . '_' . (int)$item->id, '_wpnonce'); echo '<input type="hidden" name="rbxf_action" value="edit_player"><input type="hidden" name="rbxf_player_id" value="' . esc_attr((int)$item->id) . '"><label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required value="' . esc_attr($item->radio_name) . '"><label>Servidor</label><select name="rbxf_platform">'; foreach(array('azuracast'=>'AzuraCast','icecast'=>'Icecast','shoutcast'=>'SHOUTcast','custom'=>'API JSON personalizada') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['platform'])?$cfg['platform']:'',$key,false) . '>' . esc_html($label) . '</option>'; echo '</select><label>URL do stream</label><input type="url" name="rbxf_stream_url" required maxlength="500" value="' . esc_attr(isset($cfg['stream_url'])?$cfg['stream_url']:'') . '"><label>URL da API Now Playing</label><input type="url" name="rbxf_api_url" maxlength="500" value="' . esc_attr(isset($cfg['api_url'])?$cfg['api_url']:'') . '"><button type="submit">Guardar alterações</button></form></details>'; }
         echo '</ul>';
     }
 
     public function handle_submission() {
-        if (!isset($_POST['rbxf_action']) || sanitize_key(wp_unslash($_POST['rbxf_action'])) !== 'create_player') return;
+        if (!isset($_POST['rbxf_action'])) return;
+        $action = sanitize_key(wp_unslash($_POST['rbxf_action']));
+        if ($action === 'edit_player') { $this->handle_edit_submission(); return; }
+        if ($action !== 'create_player') return;
         $redirect = wp_get_referer() ? wp_get_referer() : home_url('/');
         if (!isset($_POST['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), self::NONCE_ACTION)) {
             wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit;
@@ -156,6 +161,30 @@ final class Radio_Bau_XatFrame_Manager {
         $ok = $wpdb->insert(self::table_name(),$data);
         if (!$ok) { wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit; }
         wp_safe_redirect(add_query_arg('rbxf_status','saved',$redirect)); exit;
+    }
+
+
+    private function handle_edit_submission() {
+        if (!is_user_logged_in()) { $this->redirect_status('error'); }
+        $id = isset($_POST['rbxf_player_id']) ? absint($_POST['rbxf_player_id']) : 0;
+        if (!$id || !isset($_POST['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), self::EDIT_NONCE_ACTION . '_' . $id)) { $this->redirect_status('error'); }
+        global $wpdb;
+        $owned = $wpdb->get_var($wpdb->prepare("SELECT id FROM " . self::table_name() . " WHERE id=%d AND owner_user_id=%d AND mode='registered'", $id, get_current_user_id()));
+        if (!$owned) { $this->redirect_status('error'); }
+        $name = isset($_POST['rbxf_radio_name']) ? sanitize_text_field(wp_unslash($_POST['rbxf_radio_name'])) : '';
+        $stream = isset($_POST['rbxf_stream_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_stream_url'])) : '';
+        $api = isset($_POST['rbxf_api_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_api_url'])) : '';
+        $platform = isset($_POST['rbxf_platform']) ? sanitize_key(wp_unslash($_POST['rbxf_platform'])) : '';
+        if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform, array('azuracast','icecast','shoutcast','custom'), true) || ($api !== '' && !wp_http_validate_url($api))) { $this->redirect_status('error'); }
+        $config = array('platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt','background'=>'transparent','show_dj'=>true,'show_listeners'=>true,'show_next'=>true,'show_history'=>true,'show_footer'=>true);
+        $ok = $wpdb->update(self::table_name(), array('radio_name'=>$name,'config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')), array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered'));
+        $this->redirect_status($ok !== false ? 'updated' : 'error');
+    }
+
+    private function redirect_status($status) {
+        $url = wp_get_referer() ? wp_get_referer() : home_url('/');
+        wp_safe_redirect(add_query_arg('rbxf_status', $status, $url));
+        exit;
     }
 
     public function render_player() {
