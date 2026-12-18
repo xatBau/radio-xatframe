@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.9
+ * Version: 0.4.0
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.9';
+    const VERSION = '0.4.0';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -419,18 +419,30 @@ final class Radio_Bau_XatFrame_Manager {
             'show_next'=>true,'show_history'=>true,
             'show_footer'=>!empty($_POST['rbxf_show_footer'])
         );
-        $existing = $wpdb->get_row($wpdb->prepare("SELECT slug,status,config FROM " . self::table_name() . " WHERE id=%d AND owner_user_id=%d AND mode='registered'", $id, get_current_user_id()));
+        $existing = $wpdb->get_row($wpdb->prepare("SELECT slug,status,config,radio_name FROM " . self::table_name() . " WHERE id=%d AND owner_user_id=%d AND mode='registered'", $id, get_current_user_id()));
         if (!$existing) $this->redirect_status('error');
         $old_config = json_decode($existing->config, true);
         if (!is_array($old_config)) $old_config = array();
         if (!empty($old_config['public_url'])) $config['public_url'] = $old_config['public_url'];
-        $ok = $wpdb->update(self::table_name(), array('radio_name'=>$name,'config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')), array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered'));
-        if ($ok === false) $this->redirect_status('error');
+
+        // Publish before saving. A failed GitHub request leaves the saved settings unchanged.
         if ($existing->status === 'published') {
             $url = $this->publish_to_github($existing->slug, $name, $config);
             if (!$url) $this->redirect_status('publish_error');
             $config['public_url'] = $url;
-            $wpdb->update(self::table_name(), array('config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')), array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered'));
+        }
+
+        $ok = $wpdb->update(
+            self::table_name(),
+            array('radio_name'=>$name,'config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')),
+            array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered')
+        );
+        if ($ok === false) {
+            // Best-effort restore the previous public player if the database update fails.
+            if ($existing->status === 'published') {
+                $this->publish_to_github($existing->slug, $existing->radio_name, $old_config);
+            }
+            $this->redirect_status('error');
         }
         $this->redirect_status('updated');
     }
@@ -445,43 +457,24 @@ final class Radio_Bau_XatFrame_Manager {
         $slug = get_query_var(self::QUERY_VAR);
         if (!$slug) return;
         global $wpdb;
-        $player = $wpdb->get_row($wpdb->prepare("SELECT radio_name,config,status FROM " . self::table_name() . " WHERE slug=%s LIMIT 1", sanitize_title($slug)));
+        $player = $wpdb->get_row($wpdb->prepare(
+            "SELECT radio_name,config,status FROM " . self::table_name() . " WHERE slug=%s LIMIT 1",
+            sanitize_title($slug)
+        ));
         if (!$player || $player->status !== 'published') {
-            status_header(404); nocache_headers();
+            status_header(404);
+            nocache_headers();
             wp_die(esc_html__('Este player ainda não está disponível.','radio-bau-xatframe'), '', array('response'=>404));
         }
-        $cfg = json_decode($player->config,true);
-        if (!is_array($cfg)) { status_header(500); exit; }
-        $stream = isset($cfg['stream_url']) ? esc_url($cfg['stream_url']) : '';
-        $api = isset($cfg['api_url']) ? esc_url($cfg['api_url']) : '';
+        $config = json_decode($player->config, true);
+        if (!is_array($config)) {
+            status_header(500);
+            nocache_headers();
+            exit;
+        }
         nocache_headers();
-        header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-        ?><!doctype html><html lang="pt"><head><meta charset="<?php echo esc_attr(get_bloginfo('charset')); ?>"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php echo esc_html($player->radio_name); ?></title>
-        <style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#f4f6fb;font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{max-width:420px;margin:0 auto;padding:16px;border:1px solid #39465d;border-radius:16px;background:#111827}.rb-player h1{font-size:19px;margin:0 0 4px;color:#f4d58c}.rb-player p{margin:5px 0;color:#a6b0c2}.rb-player audio{width:100%;margin-top:12px}.rb-player .powered{text-align:center;font-size:11px;margin-top:12px}</style>
-        </head><body><main class="rb-player"><h1><?php echo esc_html($player->radio_name); ?></h1><p id="rb-track">A carregar informação da rádio…</p><p id="rb-dj"></p><p id="rb-listeners"></p><audio controls preload="none" src="<?php echo esc_url($stream); ?>"></audio><p class="powered">Powered by Radio Bau</p></main>
-        <?php if ($api !== '') : ?><script>
-        (function(){
-          const api = <?php echo wp_json_encode($api); ?>;
-          const track = document.getElementById('rb-track');
-          const dj = document.getElementById('rb-dj');
-          const listeners = document.getElementById('rb-listeners');
-          async function refresh(){
-            try {
-              const response = await fetch(api,{cache:'no-store'});
-              if(!response.ok) throw new Error('API unavailable');
-              const data = await response.json();
-              const song = data.now_playing && data.now_playing.song ? data.now_playing.song : (data.song || {});
-              const title = [song.artist,song.title].filter(Boolean).join(' — ');
-              track.textContent = title || 'A transmitir agora';
-              const live = data.live || {};
-              dj.textContent = live.streamer_name ? 'DJ: '+live.streamer_name : '';
-              const count = data.listeners && data.listeners.current !== undefined ? data.listeners.current : null;
-              listeners.textContent = count !== null ? 'Ouvintes: '+count : '';
-            } catch(e) { track.textContent = 'A rádio está online'; }
-          }
-          refresh(); setInterval(refresh,15000);
-        })();
-        </script><?php endif; ?></body></html><?php
+        header('Content-Type: text/html; charset=UTF-8');
+        echo $this->build_player_html($player->radio_name, $config);
         exit;
     }
 
