@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.4.4
+ * Version: 0.4.5
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.4.4';
+    const VERSION = '0.4.5';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -136,6 +136,7 @@ final class Radio_Bau_XatFrame_Manager {
               <p>Preenche os dados da tua rádio. Esta modalidade não guarda histórico nem permite edição posterior.</p>
               <form method="post">
                 <?php wp_nonce_field(self::NONCE_ACTION, '_wpnonce'); ?>
+                <input type="hidden" name="rbxf_return_url" value="<?php echo esc_url(get_permalink()); ?>">
                 <input type="hidden" name="rbxf_action" value="create_player"><input type="hidden" name="rbxf_mode" value="guest">
                 <label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required>
                 <label>Servidor</label><select name="rbxf_platform"><option value="azuracast">AzuraCast</option><option value="icecast">Icecast</option><option value="shoutcast">SHOUTcast</option><option value="custom">API JSON personalizada</option></select>
@@ -161,6 +162,7 @@ final class Radio_Bau_XatFrame_Manager {
               <p>O player ficará guardado na tua conta para poderes consultar o histórico, recuperar o link e editar as configurações.</p>
               <form method="post">
                 <?php wp_nonce_field(self::NONCE_ACTION, '_wpnonce'); ?>
+                <input type="hidden" name="rbxf_return_url" value="<?php echo esc_url(get_permalink()); ?>">
                 <input type="hidden" name="rbxf_action" value="create_player"><input type="hidden" name="rbxf_mode" value="registered">
                 <label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required>
                 <label>Servidor</label><select name="rbxf_platform"><option value="azuracast">AzuraCast</option><option value="icecast">Icecast</option><option value="shoutcast">SHOUTcast</option><option value="custom">API JSON personalizada</option></select>
@@ -299,7 +301,11 @@ final class Radio_Bau_XatFrame_Manager {
         if ($action === 'edit_player') { $this->handle_edit_submission(); return; }
         if ($action !== 'create_player') return;
 
-        $redirect = wp_get_referer() ? wp_get_referer() : home_url('/');
+        $redirect = isset($_POST['rbxf_return_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_return_url'])) : '';
+        $site_host = wp_parse_url(home_url('/'), PHP_URL_HOST);
+        if (!$redirect || wp_parse_url($redirect, PHP_URL_HOST) !== $site_host) {
+            $redirect = wp_get_referer() ? wp_get_referer() : home_url('/');
+        }
         if (!isset($_POST['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), self::NONCE_ACTION)) {
             wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit;
         }
