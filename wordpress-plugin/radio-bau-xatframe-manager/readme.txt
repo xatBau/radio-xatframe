@@ -3,7 +3,7 @@ Contributors: radiobau
 Tags: radio, xatframe, player
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 0.4.3
+Stable tag: 0.4.4
 License: GPLv2 or later
 
 Gestor em desenvolvimento para criação e publicação de players Radio Bau.
@@ -46,6 +46,11 @@ Nunca colocar o token em JavaScript, HTML público, repositório Git ou campos v
 * Não instalar no site principal antes da conclusão dos testes de segurança e funcionamento.
 
 == Changelog ==
+
+= 0.4.4 =
+* Corrigida a possibilidade de voltar a publicar players guardados como rascunho após uma falha de publicação.
+* A pré-visualização dinâmica é aplicada apenas aos formulários de criação, evitando duplicação nos formulários de edição.
+* Após publicar, são apresentados o link público e o código iframe com opção de cópia.
 
 = 0.4.3 =
 * Pré-visualização reposicionada à direita do formulário em ecrãs largos e fixa durante a deslocação; em dispositivos móveis fica abaixo do formulário.
