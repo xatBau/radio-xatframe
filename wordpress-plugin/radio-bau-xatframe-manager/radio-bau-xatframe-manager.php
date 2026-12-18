@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.2
+ * Version: 0.3.3
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.2';
+    const VERSION = '0.3.3';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -140,14 +140,17 @@ final class Radio_Bau_XatFrame_Manager {
         $action = sanitize_key(wp_unslash($_POST['rbxf_action']));
         if ($action === 'edit_player') { $this->handle_edit_submission(); return; }
         if ($action !== 'create_player') return;
+
         $redirect = wp_get_referer() ? wp_get_referer() : home_url('/');
         if (!isset($_POST['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), self::NONCE_ACTION)) {
             wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit;
         }
+
         $mode = isset($_POST['rbxf_mode']) ? sanitize_key(wp_unslash($_POST['rbxf_mode'])) : '';
         if (!in_array($mode,array('guest','registered'),true) || ($mode === 'registered' && !is_user_logged_in())) {
-            wp_safe_redirect(add_query_arg('rbxf_status',$mode === 'registered' ? 'login' : 'error',$redirect)); exit;
+            wp_safe_redirect(add_query_arg($mode === 'registered' ? 'login' : 'error','',$redirect)); exit;
         }
+
         $name = isset($_POST['rbxf_radio_name']) ? sanitize_text_field(wp_unslash($_POST['rbxf_radio_name'])) : '';
         $stream = isset($_POST['rbxf_stream_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_stream_url'])) : '';
         $api = isset($_POST['rbxf_api_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_api_url'])) : '';
@@ -155,24 +158,49 @@ final class Radio_Bau_XatFrame_Manager {
         if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform,array('azuracast','icecast','shoutcast','custom'),true) || ($api !== '' && !wp_http_validate_url($api))) {
             wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit;
         }
+
         global $wpdb;
-        $public_id = bin2hex(random_bytes(16));
         $slug = 'xatframe_' . gmdate('Ymd') . '_' . strtolower(wp_generate_password(12,false,false));
         $now = current_time('mysql');
         $config = array('platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt','background'=>'transparent','show_dj'=>true,'show_listeners'=>true,'show_next'=>true,'show_history'=>true,'show_footer'=>true);
-        $data = array('public_id'=>$public_id,'slug'=>$slug,'owner_user_id'=>$mode === 'registered' ? get_current_user_id() : null,'mode'=>$mode,'radio_name'=>$name,'config'=>wp_json_encode($config),'status'=>'draft','created_at'=>$now,'updated_at'=>$now);
-        $ok = $wpdb->insert(self::table_name(),$data);
-        if (!$ok) { wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit; }
-        $player_id = (int)$wpdb->insert_id;
+
+        // Guests publish without creating a WordPress database record or history.
+        // Registered users get a persistent record tied to their own account.
+        $player_id = 0;
+        if ($mode === 'registered') {
+            $data = array(
+                'public_id'=>bin2hex(random_bytes(16)),
+                'slug'=>$slug,
+                'owner_user_id'=>get_current_user_id(),
+                'mode'=>'registered',
+                'radio_name'=>$name,
+                'config'=>wp_json_encode($config),
+                'status'=>'draft',
+                'created_at'=>$now,
+                'updated_at'=>$now
+            );
+            $ok = $wpdb->insert(self::table_name(),$data);
+            if (!$ok) {
+                wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit;
+            }
+            $player_id = (int)$wpdb->insert_id;
+        }
+
         $published = $this->publish_to_github($slug, $name, $config);
         if ($published) {
-            $config['public_url'] = $published;
-            $wpdb->update(self::table_name(), array('config'=>wp_json_encode($config),'status'=>'published','updated_at'=>current_time('mysql')), array('id'=>$player_id));
+            if ($mode === 'registered' && $player_id > 0) {
+                $config['public_url'] = $published;
+                $wpdb->update(self::table_name(), array(
+                    'config'=>wp_json_encode($config),
+                    'status'=>'published',
+                    'updated_at'=>current_time('mysql')
+                ), array('id'=>$player_id,'owner_user_id'=>get_current_user_id()));
+            }
             wp_safe_redirect(add_query_arg(array('rbxf_status'=>'published','rbxf_url'=>$published),$redirect)); exit;
         }
-        wp_safe_redirect(add_query_arg('rbxf_status', defined('RBXF_GITHUB_TOKEN') ? 'publish_error' : 'saved',$redirect)); exit;
-    }
 
+        wp_safe_redirect(add_query_arg('rbxf_status','publish_error',$redirect)); exit;
+    }
 
 
     private function publish_to_github($slug, $radio_name, $config) {
