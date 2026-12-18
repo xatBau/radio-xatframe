@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
