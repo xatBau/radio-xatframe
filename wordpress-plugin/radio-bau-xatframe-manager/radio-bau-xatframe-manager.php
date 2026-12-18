@@ -75,6 +75,7 @@ final class Radio_Bau_XatFrame_Manager {
             if ($status === 'publish_error') $message = 'Configuração guardada, mas a publicação falhou. Confirma a configuração do GitHub no wp-config.php.';
             if ($status === 'error') $message = 'Não foi possível guardar. Verifica os campos e tenta novamente.';
             if ($status === 'login') $message = 'Inicia sessão para criares um player associado à tua conta.';
+            if ($status === 'rate_limited') $message = 'Atingiste o limite de criações sem registo. Tenta novamente mais tarde ou inicia sessão.';
         }
         ob_start(); ?>
         <div class="rbxf-manager">
@@ -157,6 +158,21 @@ final class Radio_Bau_XatFrame_Manager {
         $platform = isset($_POST['rbxf_platform']) ? sanitize_key(wp_unslash($_POST['rbxf_platform'])) : '';
         if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform,array('azuracast','icecast','shoutcast','custom'),true) || ($api !== '' && !wp_http_validate_url($api))) {
             wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit;
+        }
+
+        // Limit anonymous publishing to reduce automated abuse. Only a salted hash
+        // is used as a temporary transient key; the raw IP is never stored.
+        if ($mode === 'guest') {
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+            if ($ip === '') {
+                wp_safe_redirect(add_query_arg('rbxf_status','rate_limited',$redirect)); exit;
+            }
+            $rate_key = 'rbxf_guest_' . substr(hash_hmac('sha256', $ip, wp_salt('auth')), 0, 32);
+            $attempts = (int) get_transient($rate_key);
+            if ($attempts >= 5) {
+                wp_safe_redirect(add_query_arg('rbxf_status','rate_limited',$redirect)); exit;
+            }
+            set_transient($rate_key, $attempts + 1, HOUR_IN_SECONDS);
         }
 
         global $wpdb;
