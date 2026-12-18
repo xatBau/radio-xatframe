@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.5
+ * Version: 0.3.6
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.5';
+    const VERSION = '0.3.6';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -133,6 +133,51 @@ final class Radio_Bau_XatFrame_Manager {
             </section>
           </div>
           <p><small>Português · Română · English. As configurações ficam em rascunho até a publicação ser configurada.</small></p>
+          <section class="rbxf-option rbxf-preview-wrap" aria-live="polite">
+            <h3>Pré-visualização</h3>
+            <div class="rbxf-preview" style="max-width:420px;margin:12px auto;padding:16px;border:1px solid #e4b85c;border-radius:16px;background:#111827;color:#f4f6fb">
+              <strong class="rbxf-preview-title" style="display:block;color:#e4b85c;font-size:19px">Nome da rádio</strong>
+              <p class="rbxf-preview-track">A transmitir agora</p>
+              <p class="rbxf-preview-dj">DJ: Nome do DJ</p>
+              <p class="rbxf-preview-listeners">Ouvintes: 123</p>
+              <div style="height:34px;border-radius:8px;background:#263247;display:flex;align-items:center;padding:0 12px">▶　Player de áudio</div>
+              <small class="rbxf-preview-footer" style="display:block;text-align:center;margin-top:12px;opacity:.7">Powered by Radio Bau</small>
+            </div>
+            <small>A pré-visualização é ilustrativa; os dados reais aparecem quando o player está ligado à rádio.</small>
+          </section>
+          <script>
+          (function(){
+            document.querySelectorAll('.rbxf-option form').forEach(function(form){
+              if(!form.querySelector('[name="rbxf_radio_name"]')) return;
+              var wrap=form.closest('.rbxf-option');
+              var preview=wrap.querySelector('.rbxf-preview');
+              if(!preview) {
+                preview=document.createElement('div');
+                preview.className='rbxf-preview';
+                preview.style.cssText='max-width:420px;margin:12px auto;padding:16px;border:1px solid #e4b85c;border-radius:16px;background:#111827;color:#f4f6fb';
+                preview.innerHTML='<strong class="rbxf-preview-title" style="display:block;font-size:19px">Nome da rádio</strong><p>A transmitir agora</p><p class="rbxf-preview-dj">DJ: Nome do DJ</p><p class="rbxf-preview-listeners">Ouvintes: 123</p><div style="height:34px;border-radius:8px;background:#263247;padding:8px">▶ Player de áudio</div><small class="rbxf-preview-footer">Powered by Radio Bau</small>';
+                form.appendChild(preview);
+              }
+              function update(){
+                var value=function(name,fallback){var el=form.querySelector('[name="'+name+'"]');return el?el.value:fallback;};
+                var checked=function(name){var el=form.querySelector('[name="'+name+'"]');return !el||el.checked;};
+                var title=preview.querySelector('.rbxf-preview-title');
+                if(title) title.textContent=value('rbxf_radio_name','Nome da rádio')||'Nome da rádio';
+                var accent=value('rbxf_accent','#e4b85c');
+                var theme=value('rbxf_theme','dark');
+                var width=parseInt(value('rbxf_width','420'),10)||420;
+                var bg=theme==='transparent'?'transparent':(theme==='light'?'#f8fafc':'#111827');
+                var fg=theme==='light'?'#172033':'#f4f6fb';
+                preview.style.maxWidth=width+'px';preview.style.background=bg;preview.style.color=fg;preview.style.borderColor=accent;
+                if(title) title.style.color=accent;
+                var dj=preview.querySelector('.rbxf-preview-dj');if(dj)dj.style.display=checked('rbxf_show_dj')?'':'none';
+                var listeners=preview.querySelector('.rbxf-preview-listeners');if(listeners)listeners.style.display=checked('rbxf_show_listeners')?'':'none';
+                var footer=preview.querySelector('.rbxf-preview-footer');if(footer)footer.style.display=checked('rbxf_show_footer')?'':'none';
+              }
+              form.addEventListener('input',update);form.addEventListener('change',update);update();
+            });
+          })();
+          </script>
           <?php if (is_user_logged_in()) $this->render_user_players(); ?>
         </div>
         <?php return ob_get_clean();
