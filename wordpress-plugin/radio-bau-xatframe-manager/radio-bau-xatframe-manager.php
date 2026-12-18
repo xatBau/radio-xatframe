@@ -199,7 +199,7 @@ final class Radio_Bau_XatFrame_Manager {
           <p><small>Português · Română · English. As configurações ficam em rascunho até a publicação ser configurada.</small></p>
           <script>
           (function(){
-            document.querySelectorAll('.rbxf-manager .rbxf-option form').forEach(function(form){
+            document.querySelectorAll('.rbxf-manager #rbxf-guest-panel form, .rbxf-manager #rbxf-registered-panel form').forEach(function(form){
               if(!form.querySelector('[name="rbxf_radio_name"]')) return;
               var card=form.closest('.rbxf-option'); card.classList.add('rbxf-editor-card');
               var preview=document.createElement('div'); preview.className='rbxf-preview rbxf-live-preview';
@@ -517,21 +517,20 @@ final class Radio_Bau_XatFrame_Manager {
         if (!is_array($old_config)) $old_config = array();
         if (!empty($old_config['public_url'])) $config['public_url'] = $old_config['public_url'];
 
-        // Publish before saving. A failed GitHub request leaves the saved settings unchanged.
-        if ($existing->status === 'published') {
-            $url = $this->publish_to_github($existing->slug, $name, $config);
-            if (!$url) $this->redirect_status('publish_error');
-            $config['public_url'] = $url;
-        }
+        // Publish both drafts and existing players before updating the database.
+        // This lets a previously failed publication be retried from the edit form.
+        $url = $this->publish_to_github($existing->slug, $name, $config);
+        if (!$url) $this->redirect_status('publish_error');
+        $config['public_url'] = $url;
 
         $ok = $wpdb->update(
             self::table_name(),
-            array('radio_name'=>$name,'config'=>wp_json_encode($config),'updated_at'=>current_time('mysql')),
+            array('radio_name'=>$name,'config'=>wp_json_encode($config),'status'=>'published','updated_at'=>current_time('mysql')),
             array('id'=>$id,'owner_user_id'=>get_current_user_id(),'mode'=>'registered')
         );
         if ($ok === false) {
             // Best-effort restore the previous public player if the database update fails.
-            if ($existing->status === 'published') {
+            if ($existing->status === 'published' && !empty($old_config['stream_url'])) {
                 $this->publish_to_github($existing->slug, $existing->radio_name, $old_config);
             }
             $this->redirect_status('error');
