@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.1
+ * Version: 0.3.2
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.1';
+    const VERSION = '0.3.2';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -23,6 +23,7 @@ final class Radio_Bau_XatFrame_Manager {
         add_filter('query_vars', array($this, 'query_vars'));
         add_action('template_redirect', array($this, 'render_player'));
         add_action('admin_menu', array($this, 'admin_menu'));
+        add_action('admin_post_rbxf_test_github', array($this, 'test_github_connection'));
     }
 
     private static function table_name() {
@@ -319,11 +320,64 @@ final class Radio_Bau_XatFrame_Manager {
         add_menu_page('Radio Bau XatFrame','Radio Bau XatFrame','manage_options','radio-bau-xatframe',array($this,'render_admin_page'),'dashicons-format-audio',58);
     }
 
+    public function test_github_connection() {
+        if (!current_user_can('manage_options')) wp_die(esc_html__('Acesso não autorizado.','radio-bau-xatframe'));
+        check_admin_referer('rbxf_test_github');
+        $status = 'error';
+        if (defined('RBXF_GITHUB_TOKEN') && RBXF_GITHUB_TOKEN !== '') {
+            $branch = defined('RBXF_GITHUB_BRANCH') ? sanitize_text_field(RBXF_GITHUB_BRANCH) : 'development';
+            $url = 'https://api.github.com/repos/xatBau/radio-xatframe/branches/' . rawurlencode($branch);
+            $response = wp_remote_get($url, array(
+                'timeout' => 15,
+                'headers' => array(
+                    'Accept' => 'application/vnd.github+json',
+                    'Authorization' => 'Bearer ' . RBXF_GITHUB_TOKEN,
+                    'X-GitHub-Api-Version' => '2022-11-28',
+                    'User-Agent' => 'Radio-Bau-XatFrame-Manager'
+                )
+            ));
+            if (!is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 200) {
+                $status = 'success';
+            } elseif (!is_wp_error($response)) {
+                $status = 'http_' . (int) wp_remote_retrieve_response_code($response);
+            } else {
+                $status = 'request_error';
+            }
+        } else {
+            $status = 'missing_token';
+        }
+        wp_safe_redirect(add_query_arg('rbxf_github_test', rawurlencode($status), admin_url('admin.php?page=radio-bau-xatframe')));
+        exit;
+    }
+
     public function render_admin_page() {
         if (!current_user_can('manage_options')) return;
         global $wpdb;
         $count = (int)$wpdb->get_var("SELECT COUNT(*) FROM " . self::table_name());
-        echo '<div class="wrap"><h1>Radio Bau XatFrame Manager</h1><p>Versão ' . esc_html(self::VERSION) . '</p><p>Configurações guardadas: ' . esc_html(number_format_i18n($count)) . '</p><div class="notice notice-warning"><p>Publicação externa ainda não configurada. Os registos permanecem em rascunho.</p></div></div>';
+        $published = (int)$wpdb->get_var("SELECT COUNT(*) FROM " . self::table_name() . " WHERE status='published'");
+        $drafts = (int)$wpdb->get_var("SELECT COUNT(*) FROM " . self::table_name() . " WHERE status='draft'");
+        $branch = defined('RBXF_GITHUB_BRANCH') ? RBXF_GITHUB_BRANCH : 'development';
+        echo '<div class="wrap"><h1>Radio Bau XatFrame Manager</h1>';
+        echo '<p>Versão ' . esc_html(self::VERSION) . '</p>';
+        echo '<p>Configurações guardadas: ' . esc_html(number_format_i18n($count)) . ' | Publicados: ' . esc_html(number_format_i18n($published)) . ' | Rascunhos: ' . esc_html(number_format_i18n($drafts)) . '</p>';
+        echo '<p>Branch de publicação: <code>' . esc_html($branch) . '</code></p>';
+        if (!defined('RBXF_GITHUB_TOKEN') || RBXF_GITHUB_TOKEN === '') {
+            echo '<div class="notice notice-warning"><p>Token GitHub não configurado no wp-config.php.</p></div>';
+        } else {
+            echo '<div class="notice notice-info"><p>Token encontrado. A ligação ainda não foi testada.</p></div>';
+        }
+        if (isset($_GET['rbxf_github_test'])) {
+            $result = sanitize_key(wp_unslash($_GET['rbxf_github_test']));
+            if ($result === 'success') echo '<div class="notice notice-success"><p>Ligação ao GitHub confirmada. O token conseguiu ler a branch configurada.</p></div>';
+            elseif ($result === 'missing_token') echo '<div class="notice notice-error"><p>Token não encontrado. Confirma as constantes no wp-config.php.</p></div>';
+            elseif (strpos($result, 'http_') === 0) echo '<div class="notice notice-error"><p>GitHub respondeu com código ' . esc_html(substr($result, 5)) . '. Confirma o token, as permissões e o nome da branch.</p></div>';
+            else echo '<div class="notice notice-error"><p>Não foi possível testar a ligação. Verifica a ligação externa do alojamento e tenta novamente.</p></div>';
+        }
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<input type="hidden" name="action" value="rbxf_test_github">';
+        wp_nonce_field('rbxf_test_github');
+        submit_button('Testar ligação ao GitHub');
+        echo '</form></div>';
     }
 }
 new Radio_Bau_XatFrame_Manager();
