@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.4.2
+ * Version: 0.4.3
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.4.2';
+    const VERSION = '0.4.3';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -197,53 +197,50 @@ final class Radio_Bau_XatFrame_Manager {
           })();
           </script>
           <p><small>Português · Română · English. As configurações ficam em rascunho até a publicação ser configurada.</small></p>
-          <section class="rbxf-option rbxf-preview-wrap" aria-live="polite">
-            <h3>Pré-visualização</h3>
-            <div class="rbxf-preview" style="max-width:420px;margin:12px auto;padding:16px;border:1px solid #e4b85c;border-radius:16px;background:#111827;color:#f4f6fb">
-              <img class="rbxf-preview-logo" alt="Pré-visualização do logótipo" style="display:none;max-width:100%;max-height:72px;object-fit:contain;margin:0 auto 12px"><strong class="rbxf-preview-title" style="display:block;color:#e4b85c;font-size:19px">Nome da rádio</strong>
-              <p class="rbxf-preview-track">A transmitir agora</p>
-              <p class="rbxf-preview-dj">DJ: Nome do DJ</p>
-              <p class="rbxf-preview-listeners">Ouvintes: 123</p>
-              <div style="height:34px;border-radius:8px;background:#263247;display:flex;align-items:center;padding:0 12px">▶　Player de áudio</div>
-              <small class="rbxf-preview-footer" style="display:block;text-align:center;margin-top:12px;opacity:.7">Powered by Radio Bau</small>
-            </div>
-            <small>A pré-visualização é ilustrativa; os dados reais aparecem quando o player está ligado à rádio.</small>
-          </section>
           <script>
           (function(){
-            document.querySelectorAll('.rbxf-option form').forEach(function(form){
+            document.querySelectorAll('.rbxf-manager .rbxf-option form').forEach(function(form){
               if(!form.querySelector('[name="rbxf_radio_name"]')) return;
-              var wrap=form.closest('.rbxf-option');
-              var preview=wrap.querySelector('.rbxf-preview');
-              if(!preview) {
-                preview=document.createElement('div');
-                preview.className='rbxf-preview';
-                preview.style.cssText='max-width:420px;margin:12px auto;padding:16px;border:1px solid #e4b85c;border-radius:16px;background:#111827;color:#f4f6fb';
-                preview.innerHTML='<img class="rbxf-preview-logo" alt="Pré-visualização do logótipo" style="display:none;max-width:100%;max-height:72px;object-fit:contain;margin:0 auto 12px"><strong class="rbxf-preview-title" style="display:block;font-size:19px">Nome da rádio</strong><p>A transmitir agora</p><p class="rbxf-preview-dj">DJ: Nome do DJ</p><p class="rbxf-preview-listeners">Ouvintes: 123</p><div style="height:34px;border-radius:8px;background:#263247;padding:8px">▶ Player de áudio</div><small class="rbxf-preview-footer">Powered by Radio Bau</small>';
-                form.appendChild(preview);
-              }
+              var card=form.closest('.rbxf-option'); card.classList.add('rbxf-editor-card');
+              var preview=document.createElement('div'); preview.className='rbxf-preview rbxf-live-preview';
+              preview.innerHTML='<h3>Pré-visualização</h3><div class="rbxf-preview-screen"><img class="rbxf-preview-logo" alt="Logótipo" style="display:none;max-width:100%;max-height:72px;object-fit:contain;margin:0 auto 12px"><strong class="rbxf-preview-title">Nome da rádio</strong><p class="rbxf-preview-track">A transmitir agora</p><p class="rbxf-preview-dj">DJ: Nome do DJ</p><p class="rbxf-preview-listeners">Ouvintes: 123</p><div class="rbxf-preview-audio">▶　Player de áudio</div><small class="rbxf-preview-footer">Powered by <a href="https://baumusic.com/" target="_blank" rel="noopener">Radio Bau</a></small></div><small>A pré-visualização acompanha as alterações do formulário.</small>';
+              form.insertAdjacentElement('afterend',preview);
               function update(){
-                var value=function(name,fallback){var el=form.querySelector('[name="'+name+'"]');return el?el.value:fallback;};
-                var checked=function(name){var el=form.querySelector('[name="'+name+'"]');return !el||el.checked;};
-                var logoEl=preview.querySelector('.rbxf-preview-logo');var logoUrl=value('rbxf_logo_url','');if(logoEl){logoEl.style.display=logoUrl?'block':'none';if(logoUrl)logoEl.src=logoUrl;else logoEl.removeAttribute('src');}
-                var title=preview.querySelector('.rbxf-preview-title');
-                if(title) title.textContent=value('rbxf_radio_name','Nome da rádio')||'Nome da rádio';
-                var accent=value('rbxf_accent','#e4b85c');
-                var theme=value('rbxf_theme','dark');
-                var width=parseInt(value('rbxf_width','420'),10)||420;
-                var bg=theme==='transparent'?'transparent':(theme==='light'?'#f8fafc':'#111827');
-                var fg=theme==='light'?'#172033':'#f4f6fb';
-                preview.style.maxWidth=width+'px';preview.style.background=bg;preview.style.color=fg;preview.style.borderColor=accent;
-                if(title) title.style.color=accent;
-                var dj=preview.querySelector('.rbxf-preview-dj');if(dj)dj.style.display=checked('rbxf_show_dj')?'':'none';
-                var listeners=preview.querySelector('.rbxf-preview-listeners');if(listeners)listeners.style.display=checked('rbxf_show_listeners')?'':'none';
-                var footer=preview.querySelector('.rbxf-preview-footer');if(footer)footer.style.display=checked('rbxf_show_footer')?'':'none';
+                var value=function(n,d){var e=form.querySelector('[name="'+n+'"]');return e?e.value:d;};
+                var checked=function(n){var e=form.querySelector('[name="'+n+'"]');return !e||e.checked;};
+                var logo=preview.querySelector('.rbxf-preview-logo'),url=value('rbxf_logo_url','');
+                logo.style.display=url?'block':'none';if(url)logo.src=url;else logo.removeAttribute('src');
+                var title=preview.querySelector('.rbxf-preview-title');title.textContent=value('rbxf_radio_name','Nome da rádio')||'Nome da rádio';
+                var accent=value('rbxf_accent','#e4b85c'),theme=value('rbxf_theme','dark'),width=parseInt(value('rbxf_width','420'),10)||420;
+                var screen=preview.querySelector('.rbxf-preview-screen');
+                screen.style.maxWidth=width+'px';screen.style.background=theme==='transparent'?'transparent':(theme==='light'?'#f8fafc':'#111827');
+                screen.style.color=theme==='light'?'#172033':'#f4f6fb';screen.style.borderColor=accent;title.style.color=accent;
+                preview.querySelector('.rbxf-preview-dj').style.display=checked('rbxf_show_dj')?'':'none';
+                preview.querySelector('.rbxf-preview-listeners').style.display=checked('rbxf_show_listeners')?'':'none';
+                preview.querySelector('.rbxf-preview-footer').style.display=checked('rbxf_show_footer')?'':'none';
               }
               form.addEventListener('input',update);form.addEventListener('change',update);update();
             });
+            var players=document.getElementById('rbxf-user-players');
+            document.querySelectorAll('[data-rbxf-show]').forEach(function(btn){btn.addEventListener('click',function(){if(players)players.hidden=btn.getAttribute('data-rbxf-show')!=='registered';});});
+            document.querySelectorAll('[data-rbxf-back]').forEach(function(btn){btn.addEventListener('click',function(){if(players)players.hidden=true;});});
           })();
           </script>
-          <?php if (is_user_logged_in()) $this->render_user_players(); ?>
+          <style>
+            .rbxf-editor-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.9fr);column-gap:22px;align-items:start}
+            .rbxf-editor-card>h3,.rbxf-editor-card>p{grid-column:1/-1}
+            .rbxf-editor-card>form{grid-column:1;min-width:0}
+            .rbxf-live-preview{grid-column:2;grid-row:3;position:sticky;top:22px;align-self:start;margin:0;padding:14px;border:1px solid #48536a;border-radius:12px;background:#141c2b}
+            .rbxf-preview-screen{margin-top:10px;padding:16px;border:1px solid #e4b85c;border-radius:14px;color:#f4f6fb;background:#111827}
+            .rbxf-preview-title{display:block;font-size:19px;color:#e4b85c}
+            .rbxf-preview-screen p{margin:7px 0}
+            .rbxf-preview-audio{height:34px;border-radius:8px;background:#263247;display:flex;align-items:center;padding:0 12px}
+            .rbxf-preview-footer{text-align:center;display:block;margin-top:12px;opacity:.8}
+            .rbxf-preview-footer a{color:inherit;text-decoration:underline}
+            .rbxf-live-preview>small{display:block;margin-top:10px}
+            @media(max-width:700px){.rbxf-editor-card{display:block}.rbxf-live-preview{position:static;margin-top:18px}}
+          </style>
+          <?php if (is_user_logged_in()) : ?><div id="rbxf-user-players" hidden><?php $this->render_user_players(); ?></div><?php endif; ?>
         </div>
         <?php return ob_get_clean();
     }
@@ -483,8 +480,8 @@ final class Radio_Bau_XatFrame_Manager {
         }
         $dj_html = $show_dj ? '<p id="dj"></p>' : '';
         $listeners_html = $show_listeners ? '<p id="listeners"></p>' : '';
-        $footer_html = $show_footer ? '<p class="powered">Powered by Radio Bau</p>' : '';
-        return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title><style>*{box-sizing:border-box}body{margin:0;background:transparent;color:' . $foreground . ';font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{width:calc(100% - 24px);max-width:' . $width . 'px;margin:12px auto;padding:16px;border:1px solid ' . $accent . '66;border-radius:16px;background:' . $background . '}.rb-player h1{font-size:19px;margin:0 0 8px;color:' . $accent . '}.rb-logo{display:block;max-width:100%;max-height:88px;object-fit:contain;margin:0 auto 12px}.rb-player p{margin:5px 0;color:' . $muted . '}.rb-player audio{width:100%;margin-top:12px}.powered{text-align:center;font-size:11px;margin-top:12px;opacity:.8}</style></head><body><main class="rb-player">' . $logo_html . '<h1>' . $title . '</h1><p id="track">A carregar informação da rádio…</p>' . $dj_html . $listeners_html . '<audio controls preload="none" src="' . $stream . '"></audio>' . $footer_html . '</main>' . $script . '</body></html>';
+        $footer_html = $show_footer ? '<p class="powered"><a href="https://baumusic.com/" target="_blank" rel="noopener noreferrer">Powered by Radio Bau</a></p>' : '';
+        return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title><style>*{box-sizing:border-box}body{margin:0;background:transparent;color:' . $foreground . ';font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{width:calc(100% - 24px);max-width:' . $width . 'px;margin:12px auto;padding:16px;border:1px solid ' . $accent . '66;border-radius:16px;background:' . $background . '}.rb-player h1{font-size:19px;margin:0 0 8px;color:' . $accent . '}.rb-logo{display:block;max-width:100%;max-height:88px;object-fit:contain;margin:0 auto 12px}.rb-player p{margin:5px 0;color:' . $muted . '}.rb-player audio{width:100%;margin-top:12px}.powered{text-align:center;font-size:11px;margin-top:12px;opacity:.8}.powered a{color:inherit;text-decoration:none}.powered a:hover{text-decoration:underline}</style></head><body><main class="rb-player">' . $logo_html . '<h1>' . $title . '</h1><p id="track">A carregar informação da rádio…</p>' . $dj_html . $listeners_html . '<audio controls preload="none" src="' . $stream . '"></audio>' . $footer_html . '</main>' . $script . '</body></html>';
     }
 
     private function handle_edit_submission() {
