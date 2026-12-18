@@ -3,31 +3,56 @@ Contributors: radiobau
 Tags: radio, xatframe, player
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 
-Base de desenvolvimento para gerir players xatframe Radio Bau.
+Gestor em desenvolvimento para criação e publicação de players Radio Bau.
 
 == Description ==
 
-Esta versão inicial cria a estrutura de base de dados e apresenta as duas modalidades planeadas: criação sem registo e criação com conta.
+O plugin inclui criação de configurações para visitantes e utilizadores registados, edição das configurações próprias dos utilizadores registados e publicação de HTML no GitHub através de uma chamada feita pelo servidor WordPress.
 
-A publicação automática ainda não está ativa. Não utilizar em produção nem apresentar players como publicados nesta versão.
+Visitantes não têm histórico, recuperação nem edição. Os players registados ficam associados à conta WordPress.
 
-== Installation ==
+== Configuração GitHub (antes de testar publicação) ==
+
+1. Criar um Fine-grained Personal Access Token no GitHub.
+2. Limitar o acesso ao repositório xatBau/radio-xatframe.
+3. Conceder apenas a permissão de repositório Contents: Read and write.
+4. Adicionar ao wp-config.php, antes da linha final de paragem, as constantes abaixo:
+
+define('RBXF_GITHUB_TOKEN', 'COLOCAR_TOKEN_AQUI');
+define('RBXF_GITHUB_BRANCH', 'development');
+
+5. Em Settings > Pages no repositório, configurar GitHub Pages para publicar a partir da branch development e da pasta /(root).
+6. Confirmar que o site GitHub Pages está ativo antes de testar links públicos.
+
+Nunca colocar o token em JavaScript, HTML público, repositório Git ou campos visíveis aos utilizadores. Não enviar o token por mensagens nem o guardar no plugin.
+
+== Installation (apenas ambiente de testes) ==
 
 1. Colocar a pasta radio-bau-xatframe-manager em wp-content/plugins/.
-2. Ativar o plugin no painel WordPress.
+2. Ativar o plugin num WordPress de testes.
 3. Criar uma página e inserir o shortcode [radio_bau_xatframe_manager].
+4. Configurar as constantes GitHub apenas no wp-config.php do ambiente de testes.
 
 == Current limitations ==
 
-* O gerador ainda não está ligado.
-* A publicação GitHub Pages ainda não está ligada.
-* Os fluxos de criação ainda não estão ativos.
-* Histórico e edição ainda estão em desenvolvimento.
+* O gerador visual completo e a integração com o gerador antigo ainda não estão concluídos.
+* A publicação GitHub Pages foi implementada no código, mas ainda requer configuração e teste real no repositório.
+* A compatibilidade xat iframe deve ser validada no próprio chat.
+* O parser Now Playing atual é básico e ainda não cobre todos os formatos AzuraCast, Icecast, SHOUTcast e APIs personalizadas.
+* Ainda não existe pacote ZIP de produção nem validação funcional completa.
+* Não instalar no site principal antes da conclusão dos testes de segurança e funcionamento.
 
 == Changelog ==
 
-= 0.1.0 =
-* Estrutura inicial do plugin, tabela de dados, shortcode e painel administrativo.
+= 0.3.1 =
+* Corrigida a atualização de ficheiros já existentes no GitHub através do SHA do conteúdo.
+* Preservado o link público durante a edição de players registados.
+
+= 0.3.0 =
+* Adicionada publicação server-side no GitHub Pages.
+
+= 0.2.0 =
+* Adicionada edição de configurações para players associados a utilizadores registados.
