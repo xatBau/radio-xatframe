@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.3.6
+ * Version: 0.3.7
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.3.6';
+    const VERSION = '0.3.7';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -102,6 +102,7 @@ final class Radio_Bau_XatFrame_Manager {
                 <label>Servidor</label><select name="rbxf_platform"><option value="azuracast">AzuraCast</option><option value="icecast">Icecast</option><option value="shoutcast">SHOUTcast</option><option value="custom">API JSON personalizada</option></select>
                 <label>URL do stream</label><input name="rbxf_stream_url" type="url" maxlength="500" required placeholder="https://...">
                 <label>URL da API Now Playing (opcional)</label><input name="rbxf_api_url" type="url" maxlength="500" placeholder="https://...">
+                <label>URL do logótipo (opcional)</label><input name="rbxf_logo_url" type="url" maxlength="500" placeholder="https://...">
                 <label>Cor principal</label><input type="color" name="rbxf_accent" value="#e4b85c">
                 <label>Fundo do player</label><select name="rbxf_theme"><option value="dark">Escuro</option><option value="transparent">Transparente</option><option value="light">Claro</option></select>
                 <label>Largura do player</label><select name="rbxf_width"><option value="320">Compacto (320px)</option><option value="420" selected>Normal (420px)</option><option value="560">Largo (560px)</option></select>
@@ -121,6 +122,7 @@ final class Radio_Bau_XatFrame_Manager {
                 <label>Servidor</label><select name="rbxf_platform"><option value="azuracast">AzuraCast</option><option value="icecast">Icecast</option><option value="shoutcast">SHOUTcast</option><option value="custom">API JSON personalizada</option></select>
                 <label>URL do stream</label><input name="rbxf_stream_url" type="url" maxlength="500" required placeholder="https://...">
                 <label>URL da API Now Playing (opcional)</label><input name="rbxf_api_url" type="url" maxlength="500" placeholder="https://...">
+                <label>URL do logótipo (opcional)</label><input name="rbxf_logo_url" type="url" maxlength="500" placeholder="https://...">
                 <label>Cor principal</label><input type="color" name="rbxf_accent" value="#e4b85c">
                 <label>Fundo do player</label><select name="rbxf_theme"><option value="dark">Escuro</option><option value="transparent">Transparente</option><option value="light">Claro</option></select>
                 <label>Largura do player</label><select name="rbxf_width"><option value="320">Compacto (320px)</option><option value="420" selected>Normal (420px)</option><option value="560">Largo (560px)</option></select>
@@ -136,7 +138,7 @@ final class Radio_Bau_XatFrame_Manager {
           <section class="rbxf-option rbxf-preview-wrap" aria-live="polite">
             <h3>Pré-visualização</h3>
             <div class="rbxf-preview" style="max-width:420px;margin:12px auto;padding:16px;border:1px solid #e4b85c;border-radius:16px;background:#111827;color:#f4f6fb">
-              <strong class="rbxf-preview-title" style="display:block;color:#e4b85c;font-size:19px">Nome da rádio</strong>
+              <img class="rbxf-preview-logo" alt="Pré-visualização do logótipo" style="display:none;max-width:100%;max-height:72px;object-fit:contain;margin:0 auto 12px"><strong class="rbxf-preview-title" style="display:block;color:#e4b85c;font-size:19px">Nome da rádio</strong>
               <p class="rbxf-preview-track">A transmitir agora</p>
               <p class="rbxf-preview-dj">DJ: Nome do DJ</p>
               <p class="rbxf-preview-listeners">Ouvintes: 123</p>
@@ -161,6 +163,7 @@ final class Radio_Bau_XatFrame_Manager {
               function update(){
                 var value=function(name,fallback){var el=form.querySelector('[name="'+name+'"]');return el?el.value:fallback;};
                 var checked=function(name){var el=form.querySelector('[name="'+name+'"]');return !el||el.checked;};
+                var logoEl=preview.querySelector('.rbxf-preview-logo');var logoUrl=value('rbxf_logo_url','');if(logoEl){logoEl.style.display=logoUrl?'block':'none';if(logoUrl)logoEl.src=logoUrl;else logoEl.removeAttribute('src');}
                 var title=preview.querySelector('.rbxf-preview-title');
                 if(title) title.textContent=value('rbxf_radio_name','Nome da rádio')||'Nome da rádio';
                 var accent=value('rbxf_accent','#e4b85c');
@@ -201,6 +204,7 @@ final class Radio_Bau_XatFrame_Manager {
             foreach (array('azuracast'=>'AzuraCast','icecast'=>'Icecast','shoutcast'=>'SHOUTcast','custom'=>'API JSON personalizada') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['platform'])?$cfg['platform']:'',$key,false) . '>' . esc_html($label) . '</option>';
             echo '</select><label>URL do stream</label><input type="url" name="rbxf_stream_url" required maxlength="500" value="' . esc_attr(isset($cfg['stream_url'])?$cfg['stream_url']:'') . '">';
             echo '<label>URL da API Now Playing</label><input type="url" name="rbxf_api_url" maxlength="500" value="' . esc_attr(isset($cfg['api_url'])?$cfg['api_url']:'') . '">';
+            echo '<label>URL do logótipo (opcional)</label><input type="url" name="rbxf_logo_url" maxlength="500" value="' . esc_attr(isset($cfg['logo_url'])?$cfg['logo_url']:'') . '">';
             echo '<label>Cor principal</label><input type="color" name="rbxf_accent" value="' . esc_attr(isset($cfg['accent'])?$cfg['accent']:'#e4b85c') . '">';
             echo '<label>Fundo do player</label><select name="rbxf_theme">';
             foreach (array('dark'=>'Escuro','transparent'=>'Transparente','light'=>'Claro') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['theme'])?$cfg['theme']:'dark',$key,false) . '>' . esc_html($label) . '</option>';
@@ -233,8 +237,9 @@ final class Radio_Bau_XatFrame_Manager {
         $name = isset($_POST['rbxf_radio_name']) ? sanitize_text_field(wp_unslash($_POST['rbxf_radio_name'])) : '';
         $stream = isset($_POST['rbxf_stream_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_stream_url'])) : '';
         $api = isset($_POST['rbxf_api_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_api_url'])) : '';
+        $logo = isset($_POST['rbxf_logo_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_logo_url'])) : '';
         $platform = isset($_POST['rbxf_platform']) ? sanitize_key(wp_unslash($_POST['rbxf_platform'])) : '';
-        if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform,array('azuracast','icecast','shoutcast','custom'),true) || ($api !== '' && !wp_http_validate_url($api))) {
+        if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform,array('azuracast','icecast','shoutcast','custom'),true) || ($api !== '' && !wp_http_validate_url($api)) || ($logo !== '' && !wp_http_validate_url($logo))) {
             wp_safe_redirect(add_query_arg('rbxf_status','error',$redirect)); exit;
         }
 
@@ -263,7 +268,7 @@ final class Radio_Bau_XatFrame_Manager {
         if (!in_array($theme, array('dark','transparent','light'), true)) $theme = 'dark';
         if (!in_array($width, array(320,420,560), true)) $width = 420;
         $config = array(
-            'platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt',
+            'platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'logo_url'=>$logo,'language'=>'pt',
             'accent'=>$accent,'theme'=>$theme,'width'=>$width,
             'show_dj'=>!empty($_POST['rbxf_show_dj']),
             'show_listeners'=>!empty($_POST['rbxf_show_listeners']),
@@ -363,6 +368,8 @@ final class Radio_Bau_XatFrame_Manager {
         $stream = isset($config['stream_url']) ? esc_url($config['stream_url']) : '';
         $api = isset($config['api_url']) ? esc_url($config['api_url']) : '';
         $title = esc_html($radio_name);
+        $logo = isset($config['logo_url']) ? esc_url($config['logo_url']) : '';
+        $logo_html = $logo !== '' ? '<img class="rb-logo" src="' . $logo . '" alt="' . $title . '" loading="lazy">' : '';
         $accent = isset($config['accent']) && sanitize_hex_color($config['accent']) ? sanitize_hex_color($config['accent']) : '#e4b85c';
         $theme = isset($config['theme']) && in_array($config['theme'], array('dark','transparent','light'), true) ? $config['theme'] : 'dark';
         $width = isset($config['width']) && in_array((int)$config['width'], array(320,420,560), true) ? (int)$config['width'] : 420;
@@ -380,7 +387,7 @@ final class Radio_Bau_XatFrame_Manager {
         $dj_html = $show_dj ? '<p id="dj"></p>' : '';
         $listeners_html = $show_listeners ? '<p id="listeners"></p>' : '';
         $footer_html = $show_footer ? '<p class="powered">Powered by Radio Bau</p>' : '';
-        return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title><style>*{box-sizing:border-box}body{margin:0;background:transparent;color:' . $foreground . ';font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{width:calc(100% - 24px);max-width:' . $width . 'px;margin:12px auto;padding:16px;border:1px solid ' . $accent . '66;border-radius:16px;background:' . $background . '}.rb-player h1{font-size:19px;margin:0 0 8px;color:' . $accent . '}.rb-player p{margin:5px 0;color:' . $muted . '}.rb-player audio{width:100%;margin-top:12px}.powered{text-align:center;font-size:11px;margin-top:12px;opacity:.8}</style></head><body><main class="rb-player"><h1>' . $title . '</h1><p id="track">A carregar informação da rádio…</p>' . $dj_html . $listeners_html . '<audio controls preload="none" src="' . $stream . '"></audio>' . $footer_html . '</main>' . $script . '</body></html>';
+        return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title><style>*{box-sizing:border-box}body{margin:0;background:transparent;color:' . $foreground . ';font:14px/1.45 system-ui,Arial,sans-serif}.rb-player{width:calc(100% - 24px);max-width:' . $width . 'px;margin:12px auto;padding:16px;border:1px solid ' . $accent . '66;border-radius:16px;background:' . $background . '}.rb-player h1{font-size:19px;margin:0 0 8px;color:' . $accent . '}.rb-logo{display:block;max-width:100%;max-height:88px;object-fit:contain;margin:0 auto 12px}.rb-player p{margin:5px 0;color:' . $muted . '}.rb-player audio{width:100%;margin-top:12px}.powered{text-align:center;font-size:11px;margin-top:12px;opacity:.8}</style></head><body><main class="rb-player">' . $logo_html . '<h1>' . $title . '</h1><p id="track">A carregar informação da rádio…</p>' . $dj_html . $listeners_html . '<audio controls preload="none" src="' . $stream . '"></audio>' . $footer_html . '</main>' . $script . '</body></html>';
     }
 
     private function handle_edit_submission() {
@@ -393,8 +400,9 @@ final class Radio_Bau_XatFrame_Manager {
         $name = isset($_POST['rbxf_radio_name']) ? sanitize_text_field(wp_unslash($_POST['rbxf_radio_name'])) : '';
         $stream = isset($_POST['rbxf_stream_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_stream_url'])) : '';
         $api = isset($_POST['rbxf_api_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_api_url'])) : '';
+        $logo = isset($_POST['rbxf_logo_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_logo_url'])) : '';
         $platform = isset($_POST['rbxf_platform']) ? sanitize_key(wp_unslash($_POST['rbxf_platform'])) : '';
-        if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform, array('azuracast','icecast','shoutcast','custom'), true) || ($api !== '' && !wp_http_validate_url($api))) { $this->redirect_status('error'); }
+        if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform, array('azuracast','icecast','shoutcast','custom'), true) || ($api !== '' && !wp_http_validate_url($api)) || ($logo !== '' && !wp_http_validate_url($logo))) { $this->redirect_status('error'); }
         $accent = isset($_POST['rbxf_accent']) ? sanitize_hex_color(wp_unslash($_POST['rbxf_accent'])) : '#e4b85c';
         $theme = isset($_POST['rbxf_theme']) ? sanitize_key(wp_unslash($_POST['rbxf_theme'])) : 'dark';
         $width = isset($_POST['rbxf_width']) ? absint($_POST['rbxf_width']) : 420;
@@ -402,7 +410,7 @@ final class Radio_Bau_XatFrame_Manager {
         if (!in_array($theme, array('dark','transparent','light'), true)) $theme = 'dark';
         if (!in_array($width, array(320,420,560), true)) $width = 420;
         $config = array(
-            'platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt',
+            'platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'logo_url'=>$logo,'language'=>'pt',
             'accent'=>$accent,'theme'=>$theme,'width'=>$width,
             'show_dj'=>!empty($_POST['rbxf_show_dj']),
             'show_listeners'=>!empty($_POST['rbxf_show_listeners']),
