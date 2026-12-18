@@ -1,0 +1,26 @@
+name: WordPress plugin checks
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'wordpress-plugin/**'
+      - '.github/workflows/wordpress-plugin-checks.yml'
+  pull_request:
+    branches: [development]
+    paths:
+      - 'wordpress-plugin/**'
+      - '.github/workflows/wordpress-plugin-checks.yml'
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Check PHP syntax
+        run: find wordpress-plugin -name '*.php' -print0 | xargs -0 -r -n1 php -l
