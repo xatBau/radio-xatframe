@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Radio Bau XatFrame Manager
  * Description: Gestão inicial de xatframes Radio Bau.
- * Version: 0.4.0
+ * Version: 0.4.1
  * Author: Radio Bau
  * Text Domain: radio-bau-xatframe
  */
 if (!defined('ABSPATH')) { exit; }
 
 final class Radio_Bau_XatFrame_Manager {
-    const VERSION = '0.4.0';
+    const VERSION = '0.4.1';
     const TABLE_SUFFIX = 'rb_xatframes';
     const NONCE_ACTION = 'rbxf_create_player';
     const EDIT_NONCE_ACTION = 'rbxf_edit_player';
@@ -384,7 +384,40 @@ final class Radio_Bau_XatFrame_Manager {
         $api_json = wp_json_encode($api);
         $script = '';
         if ($api !== '') {
-            $script = '<script>(function(){const api=' . $api_json . ';async function update(){try{const r=await fetch(api,{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();const song=(d.now_playing&&d.now_playing.song)||d.song||{};document.getElementById("track").textContent=[song.artist,song.title].filter(Boolean).join(" — ")||"A transmitir agora";const live=d.live||{};const dj=document.getElementById("dj");if(dj)dj.textContent=live.streamer_name?"DJ: "+live.streamer_name:"";const n=d.listeners&&d.listeners.current;const listeners=document.getElementById("listeners");if(listeners)listeners.textContent=n!==undefined?"Ouvintes: "+n:"";}catch(e){document.getElementById("track").textContent="A rádio está online";}}update();setInterval(update,15000);})();</script>';
+            $script = '<script>(function(){
+              const api=' . $api_json . ';
+              const track=document.getElementById("track");
+              const dj=document.getElementById("dj");
+              const listeners=document.getElementById("listeners");
+              function firstSource(value){return Array.isArray(value)?(value[0]||{}):(value||{});}
+              function parse(data){
+                const azSong=data.now_playing&&data.now_playing.song?data.now_playing.song:null;
+                const ice=data.icestats&&data.icestats.source?firstSource(data.icestats.source):null;
+                const song=azSong||data.song||data.track||{};
+                let title="";
+                if(typeof song==="string") title=song;
+                else title=[song.artist,song.title].filter(Boolean).join(" — ");
+                if(!title) title=(ice&&ice.title)||data.songtitle||data.title||"";
+                const live=data.live||{};
+                const djName=live.streamer_name||data.dj||data.streamer_name||"";
+                const count=(data.listeners&&data.listeners.current!==undefined)?data.listeners.current:
+                  (ice&&ice.listeners!==undefined?ice.listeners:
+                  (data.currentlisteners!==undefined?data.currentlisteners:
+                  (data.listeners!==undefined&&typeof data.listeners!=="object"?data.listeners:null)));
+                return {title:title,dj:djName,listeners:count};
+              }
+              async function update(){
+                try{
+                  const response=await fetch(api,{cache:"no-store"});
+                  if(!response.ok) throw new Error("API unavailable");
+                  const result=parse(await response.json());
+                  track.textContent=result.title||"A transmitir agora";
+                  if(dj) dj.textContent=result.dj?"DJ: "+result.dj:"";
+                  if(listeners) listeners.textContent=result.listeners!==null?"Ouvintes: "+result.listeners:"";
+                }catch(error){track.textContent="A rádio está online";}
+              }
+              update();setInterval(update,15000);
+            })();</script>';
         }
         $dj_html = $show_dj ? '<p id="dj"></p>' : '';
         $listeners_html = $show_listeners ? '<p id="listeners"></p>' : '';
