@@ -143,9 +143,30 @@ final class Radio_Bau_XatFrame_Manager {
         $items = $wpdb->get_results($wpdb->prepare("SELECT id,radio_name,status,created_at,config FROM " . self::table_name() . " WHERE owner_user_id=%d ORDER BY id DESC LIMIT 50", get_current_user_id()));
         echo '<h3>Os meus players</h3>';
         if (!$items) { echo '<p>Ainda não tens players guardados.</p>'; return; }
-        echo '<ul>';
-        foreach ($items as $item) { echo '<li><strong>' . esc_html($item->radio_name) . '</strong> — ' . esc_html($item->status) . ' — ' . esc_html($item->created_at) . '</li>'; $saved_cfg=json_decode($item->config,true); if(is_array($saved_cfg) && !empty($saved_cfg['public_url'])) echo '<p><a href="' . esc_url($saved_cfg['public_url']) . '" target="_blank" rel="noopener">Abrir player publicado</a></p>'; $cfg=json_decode($item->config,true); if(!is_array($cfg)) $cfg=array(); echo '<details><summary>Editar configuração</summary><form method="post">'; wp_nonce_field(self::EDIT_NONCE_ACTION . '_' . (int)$item->id, '_wpnonce'); echo '<input type="hidden" name="rbxf_action" value="edit_player"><input type="hidden" name="rbxf_player_id" value="' . esc_attr((int)$item->id) . '"><label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required value="' . esc_attr($item->radio_name) . '"><label>Servidor</label><select name="rbxf_platform">'; foreach(array('azuracast'=>'AzuraCast','icecast'=>'Icecast','shoutcast'=>'SHOUTcast','custom'=>'API JSON personalizada') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['platform'])?$cfg['platform']:'',$key,false) . '>' . esc_html($label) . '</option>'; echo '</select><label>URL do stream</label><input type="url" name="rbxf_stream_url" required maxlength="500" value="' . esc_attr(isset($cfg['stream_url'])?$cfg['stream_url']:'') . '"><label>URL da API Now Playing</label><input type="url" name="rbxf_api_url" maxlength="500" value="' . esc_attr(isset($cfg['api_url'])?$cfg['api_url']:'') . '"><button type="submit">Guardar alterações</button></form></details>'; }
-        echo '</ul>';
+        foreach ($items as $item) {
+            $cfg = json_decode($item->config, true);
+            if (!is_array($cfg)) $cfg = array();
+            echo '<section class="rbxf-option"><p><strong>' . esc_html($item->radio_name) . '</strong> — ' . esc_html($item->status) . ' — ' . esc_html($item->created_at) . '</p>';
+            if (!empty($cfg['public_url'])) echo '<p><a href="' . esc_url($cfg['public_url']) . '" target="_blank" rel="noopener">Abrir player publicado</a></p>';
+            echo '<details><summary>Editar configuração</summary><form method="post">';
+            wp_nonce_field(self::EDIT_NONCE_ACTION . '_' . (int)$item->id, '_wpnonce');
+            echo '<input type="hidden" name="rbxf_action" value="edit_player"><input type="hidden" name="rbxf_player_id" value="' . esc_attr((int)$item->id) . '">';
+            echo '<label>Nome da rádio</label><input name="rbxf_radio_name" maxlength="120" required value="' . esc_attr($item->radio_name) . '">';
+            echo '<label>Servidor</label><select name="rbxf_platform">';
+            foreach (array('azuracast'=>'AzuraCast','icecast'=>'Icecast','shoutcast'=>'SHOUTcast','custom'=>'API JSON personalizada') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['platform'])?$cfg['platform']:'',$key,false) . '>' . esc_html($label) . '</option>';
+            echo '</select><label>URL do stream</label><input type="url" name="rbxf_stream_url" required maxlength="500" value="' . esc_attr(isset($cfg['stream_url'])?$cfg['stream_url']:'') . '">';
+            echo '<label>URL da API Now Playing</label><input type="url" name="rbxf_api_url" maxlength="500" value="' . esc_attr(isset($cfg['api_url'])?$cfg['api_url']:'') . '">';
+            echo '<label>Cor principal</label><input type="color" name="rbxf_accent" value="' . esc_attr(isset($cfg['accent'])?$cfg['accent']:'#e4b85c') . '">';
+            echo '<label>Fundo do player</label><select name="rbxf_theme">';
+            foreach (array('dark'=>'Escuro','transparent'=>'Transparente','light'=>'Claro') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['theme'])?$cfg['theme']:'dark',$key,false) . '>' . esc_html($label) . '</option>';
+            echo '</select><label>Largura</label><select name="rbxf_width">';
+            foreach (array(320=>'Compacto (320px)',420=>'Normal (420px)',560=>'Largo (560px)') as $key=>$label) echo '<option value="' . esc_attr($key) . '"' . selected(isset($cfg['width'])?(int)$cfg['width']:420,$key,false) . '>' . esc_html($label) . '</option>';
+            echo '</select>';
+            echo '<label><input type="checkbox" name="rbxf_show_dj" value="1" ' . checked(!isset($cfg['show_dj']) || $cfg['show_dj'],true,false) . '> Mostrar DJ</label>';
+            echo '<label><input type="checkbox" name="rbxf_show_listeners" value="1" ' . checked(!isset($cfg['show_listeners']) || $cfg['show_listeners'],true,false) . '> Mostrar ouvintes</label>';
+            echo '<label><input type="checkbox" name="rbxf_show_footer" value="1" ' . checked(!isset($cfg['show_footer']) || $cfg['show_footer'],true,false) . '> Mostrar assinatura Radio Bau</label>';
+            echo '<button type="submit">Guardar alterações</button></form></details></section>';
+        }
     }
 
     public function handle_submission() {
@@ -329,7 +350,20 @@ final class Radio_Bau_XatFrame_Manager {
         $api = isset($_POST['rbxf_api_url']) ? esc_url_raw(wp_unslash($_POST['rbxf_api_url'])) : '';
         $platform = isset($_POST['rbxf_platform']) ? sanitize_key(wp_unslash($_POST['rbxf_platform'])) : '';
         if ($name === '' || !wp_http_validate_url($stream) || !in_array($platform, array('azuracast','icecast','shoutcast','custom'), true) || ($api !== '' && !wp_http_validate_url($api))) { $this->redirect_status('error'); }
-        $config = array('platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt','background'=>'transparent','show_dj'=>true,'show_listeners'=>true,'show_next'=>true,'show_history'=>true,'show_footer'=>true);
+        $accent = isset($_POST['rbxf_accent']) ? sanitize_hex_color(wp_unslash($_POST['rbxf_accent'])) : '#e4b85c';
+        $theme = isset($_POST['rbxf_theme']) ? sanitize_key(wp_unslash($_POST['rbxf_theme'])) : 'dark';
+        $width = isset($_POST['rbxf_width']) ? absint($_POST['rbxf_width']) : 420;
+        if (!$accent) $accent = '#e4b85c';
+        if (!in_array($theme, array('dark','transparent','light'), true)) $theme = 'dark';
+        if (!in_array($width, array(320,420,560), true)) $width = 420;
+        $config = array(
+            'platform'=>$platform,'stream_url'=>$stream,'api_url'=>$api,'language'=>'pt',
+            'accent'=>$accent,'theme'=>$theme,'width'=>$width,
+            'show_dj'=>!empty($_POST['rbxf_show_dj']),
+            'show_listeners'=>!empty($_POST['rbxf_show_listeners']),
+            'show_next'=>true,'show_history'=>true,
+            'show_footer'=>!empty($_POST['rbxf_show_footer'])
+        );
         $existing = $wpdb->get_row($wpdb->prepare("SELECT slug,status,config FROM " . self::table_name() . " WHERE id=%d AND owner_user_id=%d AND mode='registered'", $id, get_current_user_id()));
         if (!$existing) $this->redirect_status('error');
         $old_config = json_decode($existing->config, true);
